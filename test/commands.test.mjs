@@ -106,7 +106,6 @@ const split = ( text ) => {
 }
 
 test( 'a static timeline is written between its comments', async () => {
-  // The only place where this works so far: both comments in the second line, after an empty first one.
   const text = await after( 'render-static-timeline', `\n${BEGIN}${END}\nText after`, { notes: STATIC })
   const { before, html, titles, after: rest } = split( text )
 
@@ -151,9 +150,7 @@ for ( const [where, before] of Object.entries({
   'below properties': '---\ntags: [history]\n---\n\n',
   'below another comment and a long line': `<!-- check the dates -->\n${'A long paragraph. '.repeat( 20 )}\n\n`,
 })) {
-  test( `a static timeline is written between its comments ${where}`, {
-    todo: 'BUG TL-1: it is written into the second line of the note, over the text there'
-  }, async () => {
+  test( `a static timeline is written between its comments ${where}`, async () => {
     const text = await after( 'render-static-timeline', `${before}${BEGIN}\n\n${END}\nText after`, { notes: STATIC })
     const written = split( text )
     assert.equal( written.before, before )
@@ -162,19 +159,27 @@ for ( const [where, before] of Object.entries({
   })
 }
 
-test( 'a static timeline as in the docs is replaced when it is written again', {
-  todo: 'BUG TL-1: the second time, the start of the old timeline is left over'
-}, async () => {
+test( 'a static timeline as in the docs is replaced when it is written again', async () => {
   const text = await after( 'render-static-timeline', `${BEGIN}\n\n${END}`, { notes: STATIC, times: 2 })
   assert.deepEqual( split( text ).titles, ['Moon landing'] )
   assert.equal( text.split( '<div xmlns=' ).length, 2 )
 })
 
-test( 'the text between two static timelines stays', {
-  todo: 'BUG TL-1: everything up to the last comment of the note is replaced'
-}, async () => {
+test( 'the text between two static timelines stays', async () => {
   const text = await after( 'render-static-timeline', `\n${BEGIN}${END} Between ${BEGIN}${END}`, { notes: STATIC })
   assert.match( text, / Between / )
+})
+
+test( 'text written while a static timeline is being built stays', async () => {
+  const plugin = await start({ ...STATIC, 'Open.md': `# History\n\n${BEGIN}\n\n${END}\nText after` })
+  const { editor } = await plugin.app.open( 'Open.md' )
+  const done = run( plugin, 'render-static-timeline' )
+  editor.text = `Written meanwhile\n${editor.text}`
+  await done
+  const { before, titles, after: rest } = split( editor.text )
+  assert.equal( before, 'Written meanwhile\n# History\n\n' )
+  assert.deepEqual( titles, ['Moon landing'] )
+  assert.equal( rest, '\nText after' )
 })
 
 test( 'the note is drawn again on request', async () => {
