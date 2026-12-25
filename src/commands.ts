@@ -185,9 +185,8 @@ export class TimelineCommandProcessor {
     const editor = sourceView.editor
     if ( !editor ) return
 
-    const source = editor.getValue()
-    const match = RENDER_TIMELINE.exec( source )
-    if ( !match || match.length === 1 ) return
+    const match = RENDER_TIMELINE.exec( editor.getValue())
+    if ( !match ) return
 
     const tagList = `tags=${match[1]}`
     logger( 'insertTimelineIntoCurrentNote | taglist', tagList )
@@ -202,14 +201,17 @@ export class TimelineCommandProcessor {
     }
     div.appendChild( rendered )
 
-    const firstCommentEndIndex = source.indexOf( '-->' )
-    const lastCommentStartIndex = source.lastIndexOf( '<!--' )
+    // look for the comments again, the note may have changed while the timeline was being built
+    const place = RENDER_TIMELINE.exec( editor.getValue())
+    if ( !place ) return
+
+    const start = place.index + place[0].indexOf( '-->' ) + '-->'.length
+    const end = place.index + place[0].lastIndexOf( '<!--' )
 
     editor.replaceRange(
-      ( new XMLSerializer()).serializeToString( div ),
-      { ch: firstCommentEndIndex + 2, line: 1 },
-      { ch: lastCommentStartIndex - 1, line: 1 },
-      source
+      `\n${( new XMLSerializer()).serializeToString( div )}\n`,
+      editor.offsetToPos( start ),
+      editor.offsetToPos( end )
     )
   }
 
