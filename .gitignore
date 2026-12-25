@@ -2,6 +2,7 @@
 node_modules
 main.js
 dist/
+build/
 .vscode/
 docs/public/*
 docs/resources/_gen/

@@ -10,6 +10,8 @@
     "dev": "./scripts/dev-build.sh",
     "dev:rollup": "rollup --config rollup.config.js -w",
     "build": "./scripts/build.sh",
+    "pretest": "rollup --silent --config test/rollup.config.js --bundleConfigAsCjs",
+    "test": "node --test \"test/*.test.mjs\"",
     "bump:patch": "npm version patch --no-git-tag-version && node ./scripts/bump-manifest.mjs",
     "bump:minor": "npm version minor --no-git-tag-version && node ./scripts/bump-manifest.mjs",
     "bump:major": "npm version major --no-git-tag-version && node ./scripts/bump-manifest.mjs",
