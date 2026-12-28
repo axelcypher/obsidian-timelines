@@ -78,14 +78,38 @@ test( 'an event as properties only needs a date and the tag to appear', async ()
   assert.deepEqual( read( await draw( await start({ 'A.md': { frontmatter } }), 'tags=' )), ['2000: A'] )
 })
 
-test( 'an event as properties keeps the properties the note already has', {
-  todo: 'BUG TL-2: a second block is put in front, the old properties and tags turn into text'
-}, async () => {
+test( 'an event as properties keeps the properties the note already has', async () => {
   const text = await after( 'insert-timeline-event-frontmatter', '---\ntags: [timeline, space]\n---\n\nText' )
   const [, properties, rest] = text.split( /^---$/m )
   assert.match( properties, /startDate/ )
   assert.match( properties, /tags: \[timeline, space\]/ )
   assert.equal( rest, '\n\nText' )
+})
+
+test( 'an event as properties only adds what is missing, under any name it may have', async () => {
+  const old = 'tags:\n  - space\nstart-date: 1879 # born\n"title": Albert\nyear-unit: AD\ndescription: |\n  Text\n\n  More\n'
+  const text = await after( 'insert-timeline-event-frontmatter', `---\n${old}---\nText\n---\n`, { times: 2 })
+  assert.equal( text, `---\n${old}endDate: ""\nclasses: ""\ncolor: ""\nera: ""\nyearScale: ""\nyearLocale: ""
+yearPrecision: ""\nyearAbsolute: ""\ngroup: ""\npath: ""\npointsTo: ""\ntype: ""\nshowOnTimeline: true\n---\nText\n---\n` )
+})
+
+test( 'an event as properties also fits into empty ones and into those in braces', async () => {
+  const read = async ( text, times ) => {
+    const result = await after( 'insert-timeline-event-frontmatter', text, { times })
+    return [JSON.parse( /^---\n(\{.*\})\n---/.exec( result )?.[1] ?? 'null' ), result]
+  }
+  assert.match(( await read( '---\n---\nText' ))[1], /^---\ntitle: ""\n[^]*showOnTimeline: true\n---\nText$/ )
+  assert.equal(( await read( 'Text', 2 ))[1], `${PROPERTIES}Text` )
+  const [properties] = await read( '---\n{"tags":["space"],"title":"A {b}"}\n---\nText' )
+  assert.deepEqual( [properties.tags, properties.title, properties.showOnTimeline], [['space'], 'A {b}', true] )
+})
+
+test( 'a note whose properties cannot be read stays as it is', async () => {
+  for ( const text of ['---\nonly text\n---\nText', '---\n{"tags": [}\n---\nText'] ) {
+    notices.length = 0
+    assert.equal( await after( 'insert-timeline-event-frontmatter', text ), text )
+    assert.equal( notices.length, 1 )
+  }
 })
 
 const STATIC = {

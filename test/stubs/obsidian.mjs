@@ -22,6 +22,20 @@ export const normalizePath = ( path ) => {
   return path.replace( /[\\/]+/g, '/' ).replace( /^\/|\/$/g, '' ).replace( /\u00a0/g, ' ' ).normalize( 'NFC' ) || '/'
 }
 
+/** Properties in braces, or one key per line with whatever is indented below it. The values are not needed. */
+export const parseYaml = ( yaml ) => {
+  if ( yaml.trim().startsWith( '{' )) return JSON.parse( yaml )
+  const lines = yaml.split( '\n' ).filter(( line ) => {
+    return line.trim() && !/^(\s|#|- )/.test( line )
+  })
+  if ( !lines.length ) return null
+  return Object.fromEntries( lines.map(( line ) => {
+    const [, key, value] = /^"?([\w -]+)"?:(?:\s+(.*))?$/.exec( line ) ?? []
+    if ( !key ) throw new Error( `Cannot be read: ${line}` )
+    return [key, value]
+  }))
+}
+
 /** The tags of a note with their "#": first those of its properties, as list or as text, then those in the text. */
 export const getAllTags = ({ frontmatter = {}, tags = [] }) => {
   const properties = Object.entries( frontmatter ).filter(( [key] ) => {
