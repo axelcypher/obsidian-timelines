@@ -11,14 +11,16 @@ import {
    *
    * @param timeline - the timeline html element
    * @param timelineNotes - notes which have our timeline tags
-   * @param timelineDates - dates we parsed from event data
+   * @param timelineDates - dates we parsed from event data, from old to new
    * @param el - the element to append the timeline to
+   * @param newestFirst - whether to show the timeline from new to old
    */
 export async function buildVerticalTimeline(
   timeline: HTMLElement,
   timelineNotes: AllNotesData,
   timelineDates: string[],
-  el: HTMLElement
+  el: HTMLElement,
+  newestFirst: boolean = false
 ) {
   let eventCount = 0
   // Build the timeline html element
@@ -27,7 +29,8 @@ export async function buildVerticalTimeline(
       continue
     }
 
-    const align = eventCount % 2 === 0 ? 'left' : 'right'
+    const placeFromTop = newestFirst ? timelineDates.length - 1 - eventCount : eventCount
+    const align = placeFromTop % 2 === 0 ? 'left' : 'right'
     const noteEvent: CardContainer = timelineNotes[date][0]
     const {
       era,
@@ -142,13 +145,21 @@ export async function buildVerticalTimeline(
        * elements will not be responsive to layout changes.
        */
       ( noteDiv as DivWithCalcFunc ).calcLength = () => {
+        if ( noteDiv.style.display === 'none' ) {
+          // folded, there is no end to reach
+          containerDiv.style.setProperty( '--timeline-span-length', '0px' )
+          return
+        }
+
         const axisMin = containerDiv.getBoundingClientRect().top
         const axisMax = noteDiv.getBoundingClientRect().top
-        const spanMin = containerDiv.querySelector( 'h2' )?.getBoundingClientRect().top ?? 0
+        // the line from the end leads to the date, or from above to the cards on top of it
+        const spanStart = newestFirst ? eventsDiv : containerDiv.querySelector( 'h2' )
+        const spanMin = spanStart?.getBoundingClientRect().top ?? 0
         const spanMax = noteDiv.querySelector( 'h2' )?.getBoundingClientRect().top ?? 0
 
-        containerDiv.style.setProperty( '--timeline-span-length', `${axisMax - axisMin}px` )
-        noteDiv     .style.setProperty( '--timeline-span-length', `${spanMax - spanMin}px` )
+        containerDiv.style.setProperty( '--timeline-span-length', `${Math.abs( axisMax - axisMin )}px` )
+        noteDiv     .style.setProperty( '--timeline-span-length', `${Math.abs( spanMax - spanMin )}px` )
       }
     }
 
@@ -174,31 +185,19 @@ export async function buildVerticalTimeline(
         }
 
         h2.innerText = collapsed && datedTo[1] ? datedTo[1] : datedTo[0]
-        const innerNotes = Array.from( timeline.children ).slice(
-          Array.from( timeline.children ).indexOf( noteDivs[0] ) + 1,
-          Array.from( timeline.children ).indexOf( noteDivs[noteDivs.length - 1] ) + 1
-        )
+        const allNotes = Array.from( timeline.children )
+        const start = allNotes.indexOf( noteDivs[0] )
+        const end = allNotes.indexOf( noteDivs[noteDivs.length - 1] )
+        const innerNotes = newestFirst ? allNotes.slice( end, start ) : allNotes.slice( start + 1, end + 1 )
         innerNotes.forEach(( note: DivWithCalcFunc ) => {
           note.style.display = collapsed ? 'none' : 'block'
-          note.calcLength?.()
         })
       }
 
-      /* 
-       * The CSS '--timeline-indent' variable allows for scaling down the event
-       * when contained within another event, but in this case it also tells us
-       * how many time spanning events have had their length altered as a 
-       * consequence of this note's mutation.
-       */
-      let nested = +containerDiv.style.getPropertyValue( '--timeline-indent' ) + noteDivs.length - 1
-      let sibling = containerDiv.nextElementSibling
-      while ( nested > 0 && sibling ) {
-        if ( sibling.classList.contains( 'timeline-tail' )) {
-          ( sibling as DivWithCalcFunc ).calcLength?.()
-          nested--
-        }
-        sibling = sibling.nextElementSibling
-      }
+      // time spans around this one and those inside of it may have changed their length
+      timeline.querySelectorAll( '.timeline-tail' ).forEach(( note: DivWithCalcFunc ) => {
+        note.calcLength?.()
+      })
     })
 
     /* 
@@ -247,6 +246,14 @@ export async function buildVerticalTimeline(
     sortAndRenderNestedEvents( noteDivs, timeline )
 
     eventCount++
+  }
+
+  // The time spans are nested from old to new, so the timeline is only turned around when it is complete
+  if ( newestFirst ) {
+    timeline.classList.add( 'timeline-newest-first' )
+    Array.from( timeline.children ).reverse().forEach(( note ) => {
+      timeline.appendChild( note )
+    })
   }
 
   // Replace the selected tags with the timeline html

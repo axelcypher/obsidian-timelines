@@ -414,7 +414,9 @@ export class TimelineBlockProcessor {
       return
     }
     default:
-      await buildVerticalTimeline( timelineDiv, timelineNotes, sortedTimelineDates, el )
+      await buildVerticalTimeline(
+        timelineDiv, timelineNotes, sortTimelineDates( timelineDates, true ), el, !this.settings.sortDirection
+      )
       return
     }
   }

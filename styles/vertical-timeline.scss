@@ -176,6 +176,44 @@ $event-widget-border-width: 4px;
   }
 }
 
+/* From new to old the end of a time span stands above its start, so everything joining them points up */
+.timeline-newest-first .timeline-container {
+  $border-width: 5px;
+  $gap: 20px;
+
+  /* The outer time span comes last here and would cover what is in it */
+  &:not(.timeline-tail)::after {
+    z-index: calc(1 + var(--timeline-indent));
+  }
+
+  &.timeline-head::after {
+    top: calc(#{$timeline-widget-inset - $range-event-widget-width * 0.5} - var(--timeline-span-length));
+  }
+
+  &.timeline-tail {
+    & > h2::before {
+      top: $timeline-widget-inset - $border-width;
+      border-top: $border-width solid var(--background-primary);
+      border-bottom: none;
+    }
+
+    &.timeline-left > h2::before {
+      border-bottom-left-radius: 0;
+      border-top-left-radius: $note-segment-width * 2;
+    }
+
+    &.timeline-right > h2::before {
+      border-bottom-right-radius: 0;
+      border-top-right-radius: $note-segment-width * 2;
+    }
+
+    & > h2::after {
+      transform: translateY(-$gap);
+      border-radius: 0 0 $note-segment-width $note-segment-width;
+    }
+  }
+}
+
 /* Place the container to the left */
 .timeline-left {
     left: calc($timeline-indent-gap * var(--timeline-indent));
