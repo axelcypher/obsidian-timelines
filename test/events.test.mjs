@@ -116,9 +116,7 @@ test( 'the keys for dates and title come from the settings, the first one filled
   assert.deepEqual( await shown( notes, settings ), ['1867: Marie', '1879: Albert', '1900: C', '1955'] )
 })
 
-test( 'a note with a start date in its properties is an event, as in the docs', {
-  todo: 'BUG TL-9: it is skipped without the key showOnTimeline, which the docs do not mention'
-}, async () => {
+test( 'a note with a start date in its properties is an event, as in the docs', async () => {
   const frontmatter = {
     'start-date': '2010-06-34', 'end-date': '2020-01-12', title: 'A Time Range', description: 'A note', type: 'range',
     color: 'blue', tags: ['timeline', 'history']
@@ -126,9 +124,7 @@ test( 'a note with a start date in its properties is an event, as in the docs', 
   assert.deepEqual( await shown({ 'A.md': { frontmatter } }), ['2010: A Time Range', '2020'] )
 })
 
-test( 'showOnTimeline: false keeps a note off the timeline', {
-  todo: 'BUG TL-9: any value counts as yes'
-}, async () => {
+test( 'showOnTimeline: false keeps a note off the timeline', async () => {
   const hidden = properties({ startDate: '1999', showOnTimeline: false }, event({ 'start-date': '2000' }))
   assert.deepEqual( await shown({ 'A.md': hidden }), ['2000: A'] )
 })
@@ -147,9 +143,7 @@ for ( const [how, frontmatter, text] of [
   ['its tag is one below the tag for timelines', { tags: ['timeline/history'] }],
   ['its tags are written as one text', { tags: 'timeline, history' }],
 ] ) {
-  test( `a note that is an event is found when ${how}`, {
-    todo: 'BUG TL-10: the tags of its properties are compared once more, in another way than before'
-  }, async () => {
+  test( `a note that is an event is found when ${how}`, async () => {
     assert.deepEqual( await shown({ 'A.md': properties({ startDate: '2000', ...frontmatter }, text ) }), ['2000: A'] )
   })
 }

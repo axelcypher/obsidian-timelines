@@ -22,6 +22,7 @@ import {
   getEventsInFile,
   getImgUrl,
   getNumEventsInFile,
+  hasStartDate,
   isHTMLElementType,
   logger,
   setDefaultArgs,
@@ -213,12 +214,17 @@ export class TimelineBlockProcessor {
 
     let eventData: EventDataObject | null = null
 
-    if ( !isHTMLElementType( event ) && !Object.keys( event ).includes( 'showOnTimeline' )) {
-      console.warn(
-        "parseFiles | frontmatter event does not contain 'showOnTimeline'. Skipping",
-      )
+    if ( !isHTMLElementType( event )) {
+      if ( String( event.showOnTimeline ) === 'false' ) return
 
-      return
+      const isEvent = !numEvents && hasStartDate( event, this.settings.frontMatterKeys )
+      if ( event.showOnTimeline === undefined && !isEvent ) {
+        console.warn(
+          "parseFiles | frontmatter event does not contain 'showOnTimeline'. Skipping",
+        )
+
+        return
+      }
     }
 
     eventData = getEventData( event, file, this.settings.frontMatterKeys )
@@ -261,18 +267,18 @@ export class TimelineBlockProcessor {
     const color = initialColor === 'grey' ? 'gray' : initialColor
     const endDate = initialEndDate !== '' ? initialEndDate : startDate
 
-    if ( tags ) {
+    // the tags of the frontmatter are those of the note, which already decided that it is shown
+    if ( tags && isHTMLElementType( event )) {
       logger( 'parseFiles | this note contains override tags' )
-      // frontmatter tags come through as an array,
       // HTML override tags are a semi-colon separated string
-      const noteTags = typeof tags === 'string' ? tags?.split( ';' ) : tags
+      const noteTags = tags.split( ';' )
 
       logger( 'parseFiles | noteTags:', noteTags )
       logger( 'parseFiles | this.args.tags:', this.args.tags )
 
       let overrideTagsAreContainedInTagList = false
       for ( const rawTag of noteTags ) {
-        const tag = String( rawTag ?? '' ).trim().replace( '#', '' )
+        const tag = rawTag.trim().replace( '#', '' )
         logger( 'parseFiles | examining tag:', tag )
         // loop over all the override tags and if any of them are in the tag list, add it
         if ( this.args.tags.tagList.includes( tag ) || this.args.tags.optionalTags.includes( tag )) {

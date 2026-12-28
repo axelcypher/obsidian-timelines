@@ -102,6 +102,12 @@ export async function getNumEventsInFile(
   return { numEvents, numFrontMatter, totalEvents: numEvents + numFrontMatter }
 }
 
+export const hasStartDate = ( frontMatter: FrontMatterCache, frontMatterKeys: FrontMatterKeys ): boolean => {
+  return ['startDate', ...( frontMatterKeys?.startDateKey ?? [] )].some(( key ) => {
+    return frontMatter[key]
+  })
+}
+
 export const getEventsInFile = async (
   file: TFile | null | undefined,
   appVault: Vault | null | undefined,
@@ -174,7 +180,7 @@ export const getEventData = (
     notePath,
     noteTitle,
     pointsTo,
-    showOnTimeline: !!showOnTimeline,
+    showOnTimeline: String( showOnTimeline ) !== 'false',
     startDate,
     tags,
     type,
