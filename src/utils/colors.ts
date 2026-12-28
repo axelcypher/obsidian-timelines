@@ -43,7 +43,8 @@ const addColor = (
 
 const handleDynamicColor = ( color: string, noteId: string ) => {
   if ( !valid( color )) {
-    throw new Error( `Invalid color: ${color}` )
+    console.warn( `Invalid color: ${color}` )
+    return
   }
   const colorObject = chroma( color )
   const id = `nid-${noteId}`

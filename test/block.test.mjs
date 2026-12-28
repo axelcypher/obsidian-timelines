@@ -224,9 +224,7 @@ test( 'a tag on an event decides instead of those of its note', async () => {
   assert.deepEqual( await shown( notes, ['tags=peace|war', YEAR] ), ['1: War', '2: Both', '3: Without'] )
 })
 
-test( 'events of a note that Obsidian has not read yet are left out for now', {
-  todo: 'BUG TL-3: the timeline is not drawn at all'
-}, async () => {
+test( 'events of a note that Obsidian has not read yet are left out for now', async () => {
   const notes = { 'New.md': { text: '', unread: true }, 'A.md': tagged( '#timeline' ) }
   assert.deepEqual( await shown( notes, ['tags=', YEAR] ), ['2000: A'] )
 })
@@ -242,17 +240,13 @@ for ( const [what, broken] of Object.entries({
   'an empty entry in its tags': { frontmatter: { tags: ['timeline', null], startDate: 1999, showOnTimeline: true } },
   'a number in its tags': { frontmatter: { tags: ['timeline', 1999], startDate: 1999, showOnTimeline: true } },
 })) {
-  test( `an event with ${what} does not take the others with it`, {
-    todo: 'BUG TL-3: the timeline is not drawn at all'
-  }, async () => {
+  test( `an event with ${what} does not take the others with it`, async () => {
     const lines = await shown({ 'Broken.md': broken, 'Harmless.md': HARMLESS }, 'tags=' )
     assert.match( lines.at( -1 ), /^2000.*: Harmless$/ )
   })
 }
 
-test( 'an event without the month its format asks for does not take the others with it', {
-  todo: 'BUG TL-3: the timeline is not drawn at all'
-}, async () => {
+test( 'an event without the month its format asks for does not take the others with it', async () => {
   const notes = { 'Year.md': tagged( '#timeline', '1999' ), 'Day.md': tagged( '#timeline', '2000-2-3' ) }
   const lines = await shown( notes, ['tags=', 'dateFormat=DD.MM.YYYY'] )
   assert.equal( lines.at( -1 ), '3.2.2000: Day' )

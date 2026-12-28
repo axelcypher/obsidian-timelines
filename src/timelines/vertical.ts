@@ -224,7 +224,7 @@ export async function buildVerticalTimeline(
       createInternalLinkOnNoteCard( eventAtDate, noteCard )
 
       if ( eventAtDate.classes ) {
-        noteCard.classList.add( eventAtDate.classes )
+        noteCard.addClass( ...String( eventAtDate.classes ).split( /\s+/ ).filter( Boolean ))
       }
 
       if ( eventAtDate.img ) {
