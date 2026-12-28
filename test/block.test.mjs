@@ -125,9 +125,7 @@ test( 'a value may contain =', { todo: 'BUG TL-5: it ends at the second =' }, as
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline' ) }, ['tags=', 'dateFormat=in = YYYY'] ), ['in = 2000: A'] )
 })
 
-test( 'two timelines in one note show their own notes', {
-  todo: 'BUG TL-4: both show those of the second, the lines of the code blocks are kept in one place'
-}, async () => {
+test( 'two timelines in one note show their own notes', async () => {
   const plugin = await start({ 'A.md': tagged( '#timeline #space' ), 'B.md': tagged( '#timeline #war' ) })
   const both = await Promise.all( [draw( plugin, 'tags=space', YEAR ), draw( plugin, 'tags=war', YEAR )] )
   assert.deepEqual( both.map( read ), [['2000: A'], ['2000: B']] )
