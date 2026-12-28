@@ -65,9 +65,7 @@ test( 'a tag also stands for the tags below it', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline/world' ) }, ['tags=', YEAR] ), ['2000: A'] )
 })
 
-test( 'of two tags below the same tag only these are shown', {
-  todo: 'BUG TL-8: the tag above them is enough, every note below it is shown'
-}, async () => {
+test( 'of two tags below the same tag only these are shown', async () => {
   const notes = {
     'North.md': tagged( '#timeline #world/north', '1' ),
     'South.md': tagged( '#timeline #world/south', '2' ),

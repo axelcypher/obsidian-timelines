@@ -53,7 +53,9 @@ export const createTagList = ( tagString: string, timelineTag: string ): ParsedT
 
 const parseOrTags = ( tagString: string, optionalTags: string[] ): void => {
   tagString.split( '|' ).forEach(( tag: string ) => {
-    return parseTag( tag, optionalTags )
+    // only the tag itself, one of the tags above it would be enough otherwise
+    tag = tag.trim()
+    if ( tag ) optionalTags.push( tag )
   })
 }
 
