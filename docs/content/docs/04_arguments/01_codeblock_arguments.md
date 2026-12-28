@@ -8,7 +8,8 @@ toc: false
 
 <br></br>
 
-The only (currently) **required** argument for Timeline Codeblocks is `tags`.
+None of the arguments is required. Without `tags`, all notes with the tag for timelines from the settings are displayed.
+Each argument stands on its own line as `name=value`, lines without a `=` are skipped.
 
 Breaking down the filters:
 - `tags`: the tags you want displayed on your timeline

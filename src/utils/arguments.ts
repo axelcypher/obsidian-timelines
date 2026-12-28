@@ -18,10 +18,7 @@ export function setDefaultArgs( settings: TimelinesSettings ): InternalTimelineA
   }
 
   return {
-    tags: {
-      tagList: [],
-      optionalTags: [],
-    },
+    tags: createTagList( '', settings.timelineTag ),
     dateFormat: useNewDefaultFormat ? dateFormatFromSettings : defaultVerticalDateFormat,
     divHeight: 400,
     startDate: buildTimelineDate( '-1000' )!,

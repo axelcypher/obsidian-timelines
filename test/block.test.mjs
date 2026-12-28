@@ -102,26 +102,22 @@ test( 'a matching note without an event also gets the message', {
   assert.match( el.textContent, /No events found/ )
 })
 
-test( 'spaces around the = and empty lines do not matter', {
-  todo: 'BUG TL-5: the tags are not recognized, all notes of the vault are shown; a line of spaces shows nothing'
-}, async () => {
+test( 'spaces around the = and empty lines do not matter', async () => {
   const notes = { 'A.md': tagged( '#timeline #space', '1' ), 'B.md': tagged( 'no tag', '2' ) }
   assert.deepEqual( await shown( notes, ['tags = space', YEAR] ), ['1: A'] )
   assert.deepEqual( await shown( notes, ['tags=space', '  ', YEAR] ), ['1: A'] )
 })
 
-test( 'without the line for tags only the notes with the tag for timelines are shown', {
-  todo: 'BUG TL-5: all notes of the vault are shown'
-}, async () => {
+test( 'without the line for tags only the notes with the tag for timelines are shown', async () => {
   const notes = { 'A.md': tagged( '#timeline', '1' ), 'B.md': tagged( 'no tag', '2' ) }
   assert.deepEqual( await shown( notes, YEAR ), ['1: A'] )
 })
 
-test( 'a line without = is skipped', { todo: 'BUG TL-5: the timeline is not drawn at all' }, async () => {
+test( 'a line without = is skipped', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline' ) }, ['tags=', 'flat', YEAR] ), ['2000: A'] )
 })
 
-test( 'a value may contain =', { todo: 'BUG TL-5: it ends at the second =' }, async () => {
+test( 'a value may contain =', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline' ) }, ['tags=', 'dateFormat=in = YYYY'] ), ['in = 2000: A'] )
 })
 
