@@ -258,9 +258,7 @@ test( 'one of the eight named colors becomes a class of the card, grey is the sa
   }
 })
 
-test( 'any other color can be seen on its card', {
-  todo: 'BUG TL-12: the rules are only written for horizontal timelines'
-}, async () => {
+test( 'any other color can be seen on its card', async () => {
   await timeline( [at( '2000', null, { color: '#96F613' })] )
   const card = block.querySelector( '.timeline-card' )
   const own = document.styleSheets.flatMap(({ cssRules }) => {

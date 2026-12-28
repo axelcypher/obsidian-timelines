@@ -235,7 +235,7 @@ export async function buildVerticalTimeline(
 
       // todo : add more support for other custom classes
       if ( eventAtDate.color ) {
-        handleColor( eventAtDate.color, noteCard, eventAtDate.id )
+        handleColor( eventAtDate.color, noteCard )
       }
 
       if ( eventAtDate.body ) {
