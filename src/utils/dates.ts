@@ -86,6 +86,7 @@ export const cleanDate = (
   yearDisplayOptions: YearDisplayOptions = {}
 ): CleanedDateResultObject | null => {
   logger( 'cleanDate | rawDate:', { rawDate, formatString, yearDisplayOptions })
+  rawDate = rawDate?.toString() // a year from the properties is a number
   const normalizedDateString = normalizeDate( rawDate, maxDigits )
   if ( normalizedDateString === null ) {
     return null

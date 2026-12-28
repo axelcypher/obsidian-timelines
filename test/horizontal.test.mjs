@@ -92,9 +92,7 @@ test( 'an arrow leads to the event with the date named', async () => {
   assert.deepEqual( arrows, [{ id: 2, id_item_1: 1, id_item_2: 2 }, { id: 3, id_item_1: 2, id_item_2: 3 }] )
 })
 
-test( 'an arrow finds a year that is a number in the properties', {
-  todo: 'BUG TL-28: the number 1984 is not the same as the text "1984"'
-}, async () => {
+test( 'an arrow finds a year that is a number in the properties', async () => {
   const plugin = await start({
     'A.md': { frontmatter: { tags: ['timeline'], startDate: 1983, pointsTo: 1984, showOnTimeline: true } },
     'B.md': `#timeline ${event({ 'start-date': '1984' })}`
