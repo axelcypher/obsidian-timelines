@@ -10,6 +10,7 @@ toc: false
 
 None of the arguments is required. Without `tags`, all notes with the tag for timelines from the settings are displayed.
 Each argument stands on its own line as `name=value`, lines without a `=` are skipped.
+Capital letters in tags do not matter, and a `#` in front of them may be left out.
 
 Breaking down the filters:
 - `tags`: the tags you want displayed on your timeline
@@ -45,7 +46,7 @@ Acceptable values for filters:
     - `DDDD`: Sunday, Monday, Tuesday, etc., display as `Sunday`
   - hours:
     - `HH`: **unfiltered**, display as however you pass it
-    - `H`: hours, display as `00`
+    - `H`: hours, display as `12:00`
 - large year values:
   - These arguments only change the displayed `YYYY` value. Sorting continues to use the original year.
   - `yearScale` accepts any positive number, not only powers of one thousand.
@@ -56,7 +57,7 @@ Acceptable values for filters:
     - `yearScale=1000`, `yearUnit=Tsd`, `yearLocale=de-DE`, and `yearAbsolute=true` display `4.560.000 Tsd`
     - `yearScale=1`, `yearLocale=de-DE`, and `yearAbsolute=true` display `4.560.000.000`
   - All five values can be overridden on individual events.
-- `startDate`, `endDate`, `minDate`, `maxDate`: use the same format (`YYYY-MM-DD-HH`) as event date parameters
+- `startDate`, `endDate`, `minDate`, `maxDate`: use the same format (`YYYY-MM-DD-HH`) as event date parameters. A date that cannot be read is skipped, the default is used
 - `zoomInLimit`:
   - You can either use the built-in timescales, or you can provide a value (in milliseconds) manually. Acceptable values are `day`, `week`, `month-detail`, `month-vague`, and `year`. Do not include to have no restrictions on zooming in (default behaviour).
     - `day` zooms down to one day, but still shows hours

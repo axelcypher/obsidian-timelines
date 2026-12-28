@@ -22,9 +22,10 @@ import {
   getEventsInFile,
   getImgUrl,
   getNumEventsInFile,
-  hasStartDate,
+  isFrontMatterEvent,
   isHTMLElementType,
   logger,
+  plainTag,
   setDefaultArgs,
   sortTimelineDates,
 } from './utils'
@@ -68,8 +69,7 @@ export class TimelineBlockProcessor {
 
       if ( tag.includes( 'Date' )) {
         // startDate, endDate, minDate, maxDate
-        const result = buildTimelineDate( value, parseInt( this.settings.maxDigits ))
-        this.args[tag] = result
+        this.readDateArgument( tag, value )
         return
       }
 
@@ -106,6 +106,27 @@ export class TimelineBlockProcessor {
         break
       }
     })
+  }
+
+  private readDateArgument( tag: string, value: string ): void {
+    try {
+      const readable = value.replace( /^-/, '' ).split( '-' ).every(( part ) => {
+        return !part || /^\s*\d/.test( part )
+      })
+      const result = readable ? buildTimelineDate( value, parseInt( this.settings.maxDigits )) : null
+      if ( value && !result ) {
+        throw new Error( 'the date cannot be read' )
+      }
+
+      // the timeline cannot be drawn from or to a date outside of what JavaScript can count
+      if ( ['startDate', 'endDate'].includes( tag ) && result && isNaN( result.getTime())) {
+        throw new Error( 'the date is out of range' )
+      }
+
+      this.args[tag] = result
+    } catch ( error ) {
+      console.warn( `Invalid ${tag} '${value}', using the default instead.`, error )
+    }
   }
 
   private getMergedYearDisplayOptions( eventOptions: YearDisplayOptions ): YearDisplayOptions {
@@ -217,7 +238,7 @@ export class TimelineBlockProcessor {
     if ( !isHTMLElementType( event )) {
       if ( String( event.showOnTimeline ) === 'false' ) return
 
-      const isEvent = !numEvents && hasStartDate( event, this.settings.frontMatterKeys )
+      const isEvent = isFrontMatterEvent( event, numEvents, this.settings.frontMatterKeys )
       if ( event.showOnTimeline === undefined && !isEvent ) {
         console.warn(
           "parseFiles | frontmatter event does not contain 'showOnTimeline'. Skipping",
@@ -278,7 +299,7 @@ export class TimelineBlockProcessor {
 
       let overrideTagsAreContainedInTagList = false
       for ( const rawTag of noteTags ) {
-        const tag = rawTag.trim().replace( '#', '' )
+        const tag = plainTag( rawTag )
         logger( 'parseFiles | examining tag:', tag )
         // loop over all the override tags and if any of them are in the tag list, add it
         if ( this.args.tags.tagList.includes( tag ) || this.args.tags.optionalTags.includes( tag )) {
@@ -392,6 +413,12 @@ export class TimelineBlockProcessor {
     const timelineDates: string[] = []
 
     await this.parseFiles( timelineNotes, timelineDates )
+
+    if ( !timelineDates.length ) {
+      logger( 'run | No events found in the files for the timeline' )
+      await showEmptyTimelineMessage( el, Array.from( [...this.args.tags.tagList, ...this.args.tags.optionalTags] ))
+      return
+    }
 
     // Sort events based on setting
     const sortedTimelineDates = sortTimelineDates( timelineDates, this.settings.sortDirection )

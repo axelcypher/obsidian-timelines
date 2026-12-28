@@ -246,9 +246,7 @@ test( 'the two buttons at the side insert the same as the commands', async () =>
   assert.equal( editor.text, PROPERTIES )
 })
 
-test( 'without an open note a button says so', {
-  todo: 'BUG TL-29: nothing happens, the reason only stands in the console'
-}, async () => {
+test( 'without an open note a button says so', async () => {
   notices.length = 0
   const plugin = await start()
   await plugin.added.ribbon['Insert Timeline Event']()

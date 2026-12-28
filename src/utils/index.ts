@@ -2,6 +2,7 @@ import {
   getAllTags,
   MetadataCache,
   MarkdownView,
+  Notice,
   TFile,
   Workspace,
   Vault,
@@ -79,7 +80,7 @@ export function getImgUrl( vault: Vault, path: string ): string {
     return ''
   }
 
-  if ( path.includes( 'https://' )) {
+  if ( /https?:\/\//.test( path )) {
     return path
   }
 
@@ -89,6 +90,11 @@ export function getImgUrl( vault: Vault, path: string ): string {
   }
 
   return ''
+}
+
+/** The style that shows an image on a card. In quotes, so that a parenthesis does not end the address. */
+export const imageStyle = ( url: string ): string => {
+  return `background-image: url("${url.replace( /["\\\n]/g, encodeURIComponent )}");`
 }
 
 /**
@@ -108,10 +114,12 @@ export const createInternalLinkOnNoteCard = ( event: CardContainer, noteCard: HT
     })
 }
 
+/** The editor of the open note. Without one the user is told and gets nothing. */
 export const confirmUserInEditor = ( workspace: Workspace ) => {
   const view = workspace.getActiveViewOfType( MarkdownView )
   if ( !view ) {
-    throw new Error( 'No active MarkdownView' )
+    new Notice( 'Open a note first, the event is inserted there.' )
+    return null
   }
 
   const editor = view.editor

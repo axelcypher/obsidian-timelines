@@ -1,6 +1,11 @@
 import { FrontMatterCache, parseYaml } from 'obsidian'
 import { logger } from './debug'
 
+/** Whether a property has a value. 0 is one as well, the year 0. */
+export const isGiven = ( value: unknown ): boolean => {
+  return Boolean( value ) || value === 0
+}
+
 export const findMatchingFrontMatterKey = ( frontMatter: FrontMatterCache | null, keys: string[] ): string | null => {
   logger( 'findMatchingFrontMatterKey | keys:', keys )
   if ( keys?.length === 1 ) {
@@ -12,7 +17,7 @@ export const findMatchingFrontMatterKey = ( frontMatter: FrontMatterCache | null
   }
 
   for ( const key of keys ) {
-    if ( frontMatter && frontMatter[key] ) {
+    if ( frontMatter && isGiven( frontMatter[key] )) {
       return frontMatter[key]
     }
   }

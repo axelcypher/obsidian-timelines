@@ -4,6 +4,7 @@ import {
   compareTimelineDates,
   createInternalLinkOnNoteCard,
   handleColor,
+  imageStyle,
 } from '../utils'
 
 /**
@@ -33,7 +34,6 @@ export async function buildVerticalTimeline(
     const align = placeFromTop % 2 === 0 ? 'left' : 'right'
     const noteEvent: CardContainer = timelineNotes[date][0]
     const {
-      era,
       startDate: {
         readableDateString,
         normalizedDateString: normalizedStartDate,
@@ -42,7 +42,10 @@ export async function buildVerticalTimeline(
 
     const datedTo: string[] = []
 
-    const startDateFormatted = readableDateString + ( era ? ` ${era}` : '' )
+    const eras = [...new Set( timelineNotes[date].map(( note ) => {
+      return note.era
+    }).filter( Boolean ))].join( ' / ' )
+    const startDateFormatted = readableDateString + ( eras ? ` ${eras}` : '' )
     datedTo.push( startDateFormatted )
 
     const noteDivs: HTMLDivElement[] = []
@@ -67,7 +70,11 @@ export async function buildVerticalTimeline(
       text: startDateFormatted
     })
 
-    for ( const rawNote of timelineNotes[date] ) {
+    // the ends are placed from the first to the last
+    const notesByEnd = [...timelineNotes[date]].sort(( a, b ) => {
+      return compareTimelineDates( a.endDate.normalizedDateString, b.endDate.normalizedDateString )
+    })
+    for ( const rawNote of notesByEnd ) {
       // for confirmation of types
       const note: CardContainer = rawNote
       const {
@@ -163,6 +170,29 @@ export async function buildVerticalTimeline(
       }
     }
 
+    const showInnerNotes = ( visible: boolean ) => {
+      const allNotes = Array.from( timeline.children )
+      const start = allNotes.indexOf( noteDivs[0] )
+      const end = allNotes.indexOf( noteDivs[noteDivs.length - 1] )
+      const innerNotes = newestFirst ? allNotes.slice( end, start ) : allNotes.slice( start + 1, end + 1 )
+      innerNotes.forEach(( note: DivWithCalcFunc ) => {
+        note.style.display = visible ? 'block' : 'none'
+      })
+
+      // time spans that were folded before stay folded
+      if ( visible ) {
+        innerNotes.forEach(( note: DivWithCalcFunc ) => {
+          note.foldAgain?.()
+        })
+      }
+    }
+
+    ( containerDiv as DivWithCalcFunc ).foldAgain = () => {
+      if ( noteDivs.length > 1 && containerDiv.getAttribute( 'collapsed' ) === 'true' ) {
+        showInnerNotes( false )
+      }
+    }
+
     containerDiv.addEventListener( 'click', ( event ) => {
       event.preventDefault()
 
@@ -185,13 +215,7 @@ export async function buildVerticalTimeline(
         }
 
         h2.innerText = collapsed && datedTo[1] ? datedTo[1] : datedTo[0]
-        const allNotes = Array.from( timeline.children )
-        const start = allNotes.indexOf( noteDivs[0] )
-        const end = allNotes.indexOf( noteDivs[noteDivs.length - 1] )
-        const innerNotes = newestFirst ? allNotes.slice( end, start ) : allNotes.slice( start + 1, end + 1 )
-        innerNotes.forEach(( note: DivWithCalcFunc ) => {
-          note.style.display = collapsed ? 'none' : 'block'
-        })
+        showInnerNotes( !collapsed )
       }
 
       // time spans around this one and those inside of it may have changed their length
@@ -229,7 +253,7 @@ export async function buildVerticalTimeline(
       if ( eventAtDate.img ) {
         noteCard.createDiv({
           cls: 'thumb',
-          attr: { style: `background-image: url(${eventAtDate.img});` }
+          attr: { style: imageStyle( eventAtDate.img ) }
         })
       }
 

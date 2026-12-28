@@ -158,16 +158,12 @@ test( 'three time spans with the same start end in the order of time', async () 
   assert.equal( boxOf( 2000 ).querySelectorAll( '.timeline-card' ).length, 3 )
 })
 
-test( 'time spans with the same start keep the order of time inside another one', {
-  todo: 'BUG TL-25: the first ones are moved, not the earlier ones'
-}, async () => {
+test( 'time spans with the same start keep the order of time inside another one', async () => {
   await timeline( [at( '2002', '2003' ), at( '2002', '2004' ), at( '2001', '2005' )] )
   assert.deepEqual( places().match( /\d+/g ), ['2001', '2002', '2003', '2004', '2005'] )
 })
 
-test( 'time spans with the same start are folded up to the last end', {
-  todo: 'BUG TL-25: the end that comes last in the note counts, a later one stays visible'
-}, async () => {
+test( 'time spans with the same start are folded up to the last end', async () => {
   await timeline( [at( '2000', '2007' ), at( '2000', '2005' ), at( '2000', '2010' )] )
   boxOf( 2000 ).click()
   assert.equal( places(), '2000 to 2010' )
@@ -203,9 +199,7 @@ test( 'a click folds a time span with all that is in it', async () => {
   assert.equal( places(), '2000 to 2010 2020' )
 })
 
-test( 'a time span folded inside of another one stays folded', {
-  todo: 'BUG TL-26: unfolding the outer one shows its contents again, under the heading of the folded one'
-}, async () => {
+test( 'a time span folded inside of another one stays folded', async () => {
   await timeline( [at( '2000', '2020' ), at( '2005', '2010' ), at( '2007' )] )
   boxOf( 2005 ).click()
   boxOf( 2000 ).click()
@@ -243,9 +237,7 @@ test( 'the era stands behind both dates', async () => {
   assert.equal( places(), '100 AC to 200 AC' )
 })
 
-test( 'two events with different eras both show their own', {
-  todo: 'BUG TL-27: the date carries the era of one of them only'
-}, async () => {
+test( 'two events with different eras both show their own', async () => {
   await timeline( [at( '100', null, { era: 'Old' }), at( '100', null, { era: 'New' })] )
   assert.match( block.textContent, /Old/ )
   assert.match( block.textContent, /New/ )
