@@ -34,7 +34,7 @@ export function filterMdFiles( file: TFile, tags: string[], metadataCache: Metad
 
   const cache = metadataCache.getFileCache( file )
   if ( !cache ) {
-    throw new Error( "Failed to get the file's metadataCache" )
+    return false // Obsidian has not read the file yet
   }
   const rawTags = getAllTags( cache )
   logger( `filterMDFiles | rawTags from file: ${file.name}:`, rawTags )

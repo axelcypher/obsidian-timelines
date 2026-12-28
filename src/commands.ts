@@ -1,9 +1,9 @@
-import { Vault, MetadataCache, MarkdownView, Workspace, WorkspaceLeaf } from 'obsidian'
+import { Vault, MetadataCache, MarkdownView, Notice, Workspace, WorkspaceLeaf } from 'obsidian'
 
 import { RENDER_TIMELINE } from './constants'
 import TimelinesPlugin from './main'
 import { TimelinesSettings } from './types'
-import { confirmUserInEditor, getNumEventsInFile, logger } from './utils'
+import { confirmUserInEditor, getNumEventsInFile, logger, mergeFrontMatter } from './utils'
 
 // link to dataview code:
 // https://github.com/blacksmithgu/obsidian-dataview/blob/15b8d527e3d5822c5ef9bfd23f528a64769d545b/src/main.ts#L126C8-L139
@@ -161,6 +161,28 @@ export class TimelineCommandProcessor {
       type: '',
       tags: [],
       showOnTimeline: true
+    }
+
+    const { startDateKey, endDateKey, titleKey } = this.settings.frontMatterKeys
+    const addition = mergeFrontMatter( editor.getValue(), frontmatterJson, {
+      startDate: startDateKey,
+      endDate: endDateKey,
+      title: titleKey,
+      yearScale: ['year-scale'],
+      yearUnit: ['year-unit'],
+      yearLocale: ['year-locale'],
+      yearPrecision: ['year-precision'],
+      yearAbsolute: ['year-absolute'],
+    })
+    if ( addition === 'unreadable' ) {
+      new Notice( 'Could not insert the event, the properties of this note cannot be read.' )
+      return
+    }
+
+    if ( addition ) {
+      if ( addition.text ) editor.replaceRange( addition.text, editor.offsetToPos( addition.offset ))
+      await this.handleStatusBarUpdates( this.plugin )
+      return
     }
 
     // start a string variable that will hold the frontmatter

@@ -37,6 +37,7 @@ This displays `4,56 Mrd` while preserving `-4560000000` for sorting.
 <br></br>
 
 Things to note:
+  - `showOnTimeline` is optional: `false` keeps the note off the timeline. If the note also contains HTML events, its frontmatter event is only shown with `showOnTimeline: true`.
   - if a `title` key is not provided, it will use the name of the note by default.
   - `color` supports the same values as the **Node Color (`data-color`)** argument for HTML events.
   - `type` supports the same values as the **Type (`data-type`)** argument for HTML events.

@@ -5,14 +5,26 @@ const types = [ 'vis-background', 'vis-box', 'vis-point', 'vis-range', 'vis-line
 // STOP - did you remember to change the matching variables in horizontal-timeline.scss?
 
 
-export const handleColor = ( color: string, noteCard: HTMLDivElement, id: string ): boolean => {
-  if ( !availableColors.includes( color )) {
-    handleDynamicColor( color, id )
+/**
+ * Give a card its color
+ *
+ * @returns true if the color is one of those with a class of its own
+ */
+export const handleColor = ( color: string, noteCard: HTMLDivElement ): boolean => {
+  if ( availableColors.includes( color )) {
+    noteCard.addClass( color )
+    return true
+  }
+
+  if ( !valid( color )) {
+    console.warn( `Invalid color: ${color}` )
     return false
   }
 
-  noteCard.addClass( color )
-  return true
+  // STOP - did you remember to change the matching rules in vertical-timeline.scss?
+  noteCard.style.setProperty( 'background-color', lightenBackground( chroma( color )))
+  noteCard.style.setProperty( 'border', `1px solid ${chroma( color ).hex()}` )
+  return false
 }
 
 type AddColorInput = {
@@ -41,12 +53,35 @@ const addColor = (
   return `${selector} ${block}`
 }
 
-const handleDynamicColor = ( color: string, noteId: string ) => {
+// the classes that already have their rules, for each stylesheet
+const writtenClasses = new WeakMap<CSSStyleSheet, Set<string>>()
+
+/**
+ * Write the rules for a color without a class of its own, once for all events of that color
+ *
+ * @returns the class for the events, or null if there is no such color
+ */
+export const addDynamicColor = ( color: string ): string | null => {
   if ( !valid( color )) {
-    throw new Error( `Invalid color: ${color}` )
+    return null
   }
   const colorObject = chroma( color )
-  const id = `nid-${noteId}`
+  const id = `nid-color-${colorObject.hex().slice( 1 )}`
+
+  // grab the stylesheet with all the .vis-X class rules
+  // [0] is one with a bunch of .cm rules
+  // [1] is obsidian's big ass stylesheet (over 1700 rules)
+  // [2] is the one we want
+  const stylesheet = document.styleSheets[Math.min( 2, document.styleSheets.length - 1 )]
+  if ( !stylesheet ) {
+    return id
+  }
+
+  const written = writtenClasses.get( stylesheet ) ?? new Set<string>()
+  if ( written.has( id )) {
+    return id
+  }
+  writtenClasses.set( stylesheet, written.add( id ))
 
   // add all the various parts that need coloring
   const newRules: string[] = []
@@ -58,12 +93,9 @@ const handleDynamicColor = ( color: string, noteId: string ) => {
   }
   // STOP - did you remember to change the matching rules in horizontal-timeline.scss?
 
-  // grab the stylesheet with all the .vis-X class rules
-  // [0] is one with a bunch of .cm rules
-  // [1] is obsidian's big ass stylesheet (over 1700 rules)
-  // [2] is the one we want
-  const stylesheet = document.styleSheets[2]
   for ( const rule of newRules ) {
     stylesheet.insertRule( rule, stylesheet.cssRules.length )
   }
+
+  return id
 }

@@ -65,9 +65,7 @@ test( 'a tag also stands for the tags below it', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline/world' ) }, ['tags=', YEAR] ), ['2000: A'] )
 })
 
-test( 'of two tags below the same tag only these are shown', {
-  todo: 'BUG TL-8: the tag above them is enough, every note below it is shown'
-}, async () => {
+test( 'of two tags below the same tag only these are shown', async () => {
   const notes = {
     'North.md': tagged( '#timeline #world/north', '1' ),
     'South.md': tagged( '#timeline #world/south', '2' ),
@@ -102,32 +100,26 @@ test( 'a matching note without an event also gets the message', {
   assert.match( el.textContent, /No events found/ )
 })
 
-test( 'spaces around the = and empty lines do not matter', {
-  todo: 'BUG TL-5: the tags are not recognized, all notes of the vault are shown; a line of spaces shows nothing'
-}, async () => {
+test( 'spaces around the = and empty lines do not matter', async () => {
   const notes = { 'A.md': tagged( '#timeline #space', '1' ), 'B.md': tagged( 'no tag', '2' ) }
   assert.deepEqual( await shown( notes, ['tags = space', YEAR] ), ['1: A'] )
   assert.deepEqual( await shown( notes, ['tags=space', '  ', YEAR] ), ['1: A'] )
 })
 
-test( 'without the line for tags only the notes with the tag for timelines are shown', {
-  todo: 'BUG TL-5: all notes of the vault are shown'
-}, async () => {
+test( 'without the line for tags only the notes with the tag for timelines are shown', async () => {
   const notes = { 'A.md': tagged( '#timeline', '1' ), 'B.md': tagged( 'no tag', '2' ) }
   assert.deepEqual( await shown( notes, YEAR ), ['1: A'] )
 })
 
-test( 'a line without = is skipped', { todo: 'BUG TL-5: the timeline is not drawn at all' }, async () => {
+test( 'a line without = is skipped', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline' ) }, ['tags=', 'flat', YEAR] ), ['2000: A'] )
 })
 
-test( 'a value may contain =', { todo: 'BUG TL-5: it ends at the second =' }, async () => {
+test( 'a value may contain =', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline' ) }, ['tags=', 'dateFormat=in = YYYY'] ), ['in = 2000: A'] )
 })
 
-test( 'two timelines in one note show their own notes', {
-  todo: 'BUG TL-4: both show those of the second, the lines of the code blocks are kept in one place'
-}, async () => {
+test( 'two timelines in one note show their own notes', async () => {
   const plugin = await start({ 'A.md': tagged( '#timeline #space' ), 'B.md': tagged( '#timeline #war' ) })
   const both = await Promise.all( [draw( plugin, 'tags=space', YEAR ), draw( plugin, 'tags=war', YEAR )] )
   assert.deepEqual( both.map( read ), [['2000: A'], ['2000: B']] )
@@ -224,9 +216,7 @@ test( 'a tag on an event decides instead of those of its note', async () => {
   assert.deepEqual( await shown( notes, ['tags=peace|war', YEAR] ), ['1: War', '2: Both', '3: Without'] )
 })
 
-test( 'events of a note that Obsidian has not read yet are left out for now', {
-  todo: 'BUG TL-3: the timeline is not drawn at all'
-}, async () => {
+test( 'events of a note that Obsidian has not read yet are left out for now', async () => {
   const notes = { 'New.md': { text: '', unread: true }, 'A.md': tagged( '#timeline' ) }
   assert.deepEqual( await shown( notes, ['tags=', YEAR] ), ['2000: A'] )
 })
@@ -242,17 +232,13 @@ for ( const [what, broken] of Object.entries({
   'an empty entry in its tags': { frontmatter: { tags: ['timeline', null], startDate: 1999, showOnTimeline: true } },
   'a number in its tags': { frontmatter: { tags: ['timeline', 1999], startDate: 1999, showOnTimeline: true } },
 })) {
-  test( `an event with ${what} does not take the others with it`, {
-    todo: 'BUG TL-3: the timeline is not drawn at all'
-  }, async () => {
+  test( `an event with ${what} does not take the others with it`, async () => {
     const lines = await shown({ 'Broken.md': broken, 'Harmless.md': HARMLESS }, 'tags=' )
     assert.match( lines.at( -1 ), /^2000.*: Harmless$/ )
   })
 }
 
-test( 'an event without the month its format asks for does not take the others with it', {
-  todo: 'BUG TL-3: the timeline is not drawn at all'
-}, async () => {
+test( 'an event without the month its format asks for does not take the others with it', async () => {
   const notes = { 'Year.md': tagged( '#timeline', '1999' ), 'Day.md': tagged( '#timeline', '2000-2-3' ) }
   const lines = await shown( notes, ['tags=', 'dateFormat=DD.MM.YYYY'] )
   assert.equal( lines.at( -1 ), '3.2.2000: Day' )

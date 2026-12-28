@@ -51,9 +51,7 @@ test( 'a year from the properties may be a number', () => {
   isAt( buildTimelineDate( 1984 ), 1984, 1, 1, 1 )
 })
 
-test( 'a negative year from the properties may be a number', {
-  todo: 'BUG TL-6: the minus is only recognized in a text, year 0 and month 4560000000 come out'
-}, () => {
+test( 'a negative year from the properties may be a number', () => {
   assert.equal( cleanDate( -44 ).year, -44 )
   assert.equal( cleanDate( -4560000000 ).year, -4560000000 )
   const year = { scale: 1000000000, unit: 'Mrd', locale: 'de-DE', precision: 2, absolute: true }
@@ -69,13 +67,12 @@ test( 'parts given as 0 are not shown', () => {
   assert.equal( shown( '2024-05-00-07' ), '2024-5' ) // an hour without its day says nothing
 })
 
-test( 'parts that are missing are not shown', {
-  todo: 'BUG TL-7: the filled up parts are shown, "1984-1-1-1" and "2024-5-24-1"'
-}, () => {
+test( 'parts that are missing are not shown', () => {
   assert.equal( shown( '1984' ), '1984' )
   assert.equal( shown( '2024-5' ), '2024-5' )
   assert.equal( shown( '2024-5-24' ), '2024-5-24' )
   assert.equal( shown( '-44' ), '-44' )
+  assert.equal( shown( '2024-' ), '2024' )
 })
 
 test( 'a month of 0 in front of a day is still shown', {

@@ -92,9 +92,7 @@ test( 'an arrow leads to the event with the date named', async () => {
   assert.deepEqual( arrows, [{ id: 2, id_item_1: 1, id_item_2: 2 }, { id: 3, id_item_1: 2, id_item_2: 3 }] )
 })
 
-test( 'an arrow finds a year that is a number in the properties', {
-  todo: 'BUG TL-28: the number 1984 is not the same as the text "1984"'
-}, async () => {
+test( 'an arrow finds a year that is a number in the properties', async () => {
   const plugin = await start({
     'A.md': { frontmatter: { tags: ['timeline'], startDate: 1983, pointsTo: 1984, showOnTimeline: true } },
     'B.md': `#timeline ${event({ 'start-date': '1984' })}`
@@ -143,18 +141,14 @@ test( 'any other color gets rules for all forms of an event, behind those of the
   assert.equal( written[0], '.vis-item {}' )
 })
 
-test( 'two events at the same time keep their own colors', {
-  todo: 'BUG TL-18: the color belongs to the date, both get that of the second'
-}, async () => {
+test( 'two events at the same time keep their own colors', async () => {
   const [one, two] = items( await timeline( [
     event({ 'start-date': '2000', color: '#96F613' }), event({ 'start-date': '2000', color: '#0000ff' })
   ] ))
   assert.notEqual( one.className, two.className )
 })
 
-test( 'drawing a timeline again does not add its colors once more', {
-  todo: 'BUG TL-12: 24 rules for each color are added every time and stay until Obsidian is closed'
-}, async () => {
+test( 'drawing a timeline again does not add its colors once more', async () => {
   const plugin = await start({ 'A.md': `#timeline ${event({ 'start-date': '2000', color: '#96F613' })}` })
   await draw( plugin, 'tags=', 'type=flat' )
   const once = rules().length
@@ -162,9 +156,7 @@ test( 'drawing a timeline again does not add its colors once more', {
   assert.equal( rules().length, once )
 })
 
-test( 'a page with fewer style sheets still gets a timeline with colors', {
-  todo: 'BUG TL-12: the rules are written into the third sheet of the page, whatever it is'
-}, async () => {
+test( 'a page with fewer style sheets still gets a timeline with colors', async () => {
   const sheets = document.styleSheets
   document.styleSheets = sheets.slice( 0, 2 )
   try {

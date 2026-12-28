@@ -39,7 +39,7 @@ export function makeArrowsArray( items: DataSet<CombinedTimelineEventData, 'id'>
       // points to is the original start date of the event
       // this can be found on event.startDate.originalDateString
       const targetItem = allItems.find(( item ) => {
-        return item._event?.startDate?.originalDateString === pointsTo
+        return item._event?.startDate?.originalDateString === String( pointsTo )
       })
       if ( targetItem ) {
         const arrowObject = createArrow( item.id, targetItem.id )

@@ -11,6 +11,7 @@ import {
   MinimalGroup
 } from '../types'
 import {
+  addDynamicColor,
   buildCombinedTimelineDataObject,
   buildTimelineDate,
   createInternalLinkOnNoteCard,
@@ -58,7 +59,7 @@ export async function buildHorizontalTimeline(
     Object.values( timelineNotes[date] ).forEach(( event: CardContainer ) => {
       const noteCard = document.createElement( 'div' )
       noteCard.className = 'timeline-card ' + event.classes
-      let colorIsClass = false
+      let colorClass: string | null = null
       let end: Date | null = null
       let type: string = event.type
       let typeOverride = false
@@ -72,7 +73,7 @@ export async function buildHorizontalTimeline(
       }
 
       if ( event.color ) {
-        colorIsClass = handleColor( event.color, noteCard, event.id )
+        colorClass = handleColor( event.color, noteCard ) ? event.color : addDynamicColor( event.color )
       }
 
       createInternalLinkOnNoteCard( event, noteCard )
@@ -107,7 +108,7 @@ export async function buildHorizontalTimeline(
         return
       }
 
-      const initialClassName = colorIsClass ? event.color ?? 'gray' : `nid-${event.id}`
+      const initialClassName = colorClass ?? `nid-${event.id}`
       const defaultGroup = groups[0]
       let foundGroup = groups.find(( group ) => {
         return group.content === event.group 

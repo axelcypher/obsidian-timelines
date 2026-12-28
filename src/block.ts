@@ -4,6 +4,7 @@ import { buildHorizontalTimeline, buildVerticalTimeline, showEmptyTimelineMessag
 import {
   AllNotesData,
   CardContainer,
+  EventCountData,
   EventDataObject,
   HorizontalTimelineInput,
   InternalTimelineArgs,
@@ -21,6 +22,7 @@ import {
   getEventsInFile,
   getImgUrl,
   getNumEventsInFile,
+  hasStartDate,
   isHTMLElementType,
   logger,
   setDefaultArgs,
@@ -58,8 +60,11 @@ export class TimelineBlockProcessor {
       if ( !entry ) return
 
       entry = entry.trim()
-      const [ tag, rawValue ] = entry.split( '=' )
-      const value = rawValue.trim()
+      const separator = entry.indexOf( '=' )
+      if ( separator === -1 ) return
+
+      const tag = entry.slice( 0, separator ).trim()
+      const value = entry.slice( separator + 1 ).trim()
 
       if ( tag.includes( 'Date' )) {
         // startDate, endDate, minDate, maxDate
@@ -186,143 +191,162 @@ export class TimelineBlockProcessor {
       }
 
       combinedEventsAndFrontMatter.forEach(( event ) => {
-        if ( !event ) {
-          // skip this loop
-          return
-        }
-
-        let eventData: EventDataObject | null = null
-
-        if ( !isHTMLElementType( event ) && !Object.keys( event ).includes( 'showOnTimeline' )) {
-          console.warn(
-            "parseFiles | frontmatter event does not contain 'showOnTimeline'. Skipping",
-          )
-
-          return
-        }
-
-        eventData = getEventData( event, file, this.settings.frontMatterKeys )
-        if ( !eventData ) {
-          console.warn( `parseFiles | malformed eventData, skipping event in file: ${file.name}`, { event, eventData })
-          return
-        }
-
-        logger( 'parseFiles | eventData', eventData )
-
-        if ( numEvents && !isHTMLElementType( event ) && eventData?.showOnTimeline !== true ) {
-          console.warn(
-            `parseFiles | Both HTML and Frontmatter exist in file: ${file.name}.
-            The key showOnTimeline is not true, skipping frontmatter event`
-          )
-          return
-        }
-
-        const {
-          classes,
-          color: initialColor,
-          endDate: initialEndDate,
-          era,
-          eventImg,
-          group,
-          noteBody,
-          notePath,
-          noteTitle,
-          pointsTo,
-          startDate,
-          tags,
-          type,
-          yearAbsolute,
-          yearLocale,
-          yearPrecision,
-          yearScale,
-          yearUnit,
-        } = eventData
-
-        const color = initialColor === 'grey' ? 'gray' : initialColor
-        const endDate = initialEndDate !== '' ? initialEndDate : startDate
-
-        if ( tags ) {
-          logger( 'parseFiles | this note contains override tags' )
-          // frontmatter tags come through as an array,
-          // HTML override tags are a semi-colon separated string
-          const noteTags = typeof tags === 'string' ? tags?.split( ';' ) : tags
-
-          logger( 'parseFiles | noteTags:', noteTags )
-          logger( 'parseFiles | this.args.tags:', this.args.tags )
-
-          let overrideTagsAreContainedInTagList = false
-          for ( const rawTag of noteTags ) {
-            const tag = rawTag.trim().replace( '#', '' )
-            logger( 'parseFiles | examining tag:', tag )
-            // loop over all the override tags and if any of them are in the tag list, add it
-            if ( this.args.tags.tagList.includes( tag ) || this.args.tags.optionalTags.includes( tag )) {
-              logger( 'parseFiles | Override tags overlap with tag list, adding note' )
-              overrideTagsAreContainedInTagList = true
-              continue
-            }
-          }
-
-          // if the override tags do not overlap with the tag list, do not display this note
-          if ( !overrideTagsAreContainedInTagList ) {
-            logger( 'parseFiles | Override tags do not overlap with tag list, skipping note' )
-            return
-          }
-        }
-
-        const imgUrl = getImgUrl( this.appVault, eventImg )
-        const maxDigits = parseInt( this.settings.maxDigits )
-        const yearDisplayOptions = this.getMergedYearDisplayOptions({
-          absolute: yearAbsolute,
-          locale: yearLocale,
-          precision: yearPrecision,
-          scale: yearScale,
-          unit: yearUnit,
-        })
-        const cleanedStartDateObject = cleanDate(
-          startDate, maxDigits, this.args.dateFormat, yearDisplayOptions
-        )
-        const cleanedEndDateObject = cleanDate(
-          endDate, maxDigits, this.args.dateFormat, yearDisplayOptions
-        )
-
-        if ( !cleanedStartDateObject || !cleanedEndDateObject ) {
-          throw new Error( 'either the start or end date object is missing' )
-        }
-
-        const { normalizedDateString: noteId } = cleanedStartDateObject
-        if ( !noteId ) {
-          console.error( "Cannot normalize the event's start date! Skipping" )
-          return
-        }
-
-        logger( 'parseFiles | noteId', noteId )
-
-        const note: CardContainer = {
-          id: noteId,
-          classes,
-          color,
-          endDate: cleanedEndDateObject,
-          era,
-          group,
-          img: imgUrl,
-          body: noteBody,
-          path: notePath,
-          pointsTo,
-          startDate: cleanedStartDateObject,
-          title: noteTitle,
-          type,
-        }
-
-        if ( !timelineNotes[noteId] ) {
-          timelineNotes[noteId] = [note]
-          timelineDates.push( noteId )
-        } else {
-          // if note_id already present prepend or append to it
-          timelineNotes[noteId][this.settings.sortDirection ? 'unshift' : 'push']( note )
-
-          logger( 'parseFiles | Repeat date: %o', timelineNotes[noteId] )
+        try {
+          this.parseEvent( event, file, numEvents, timelineNotes, timelineDates )
+        } catch ( error ) {
+          console.warn( `parseFiles | skipping an event that cannot be read in file: ${file.name}`, error )
         }
       })
+    }
+  }
+
+  private parseEvent(
+    event: EventCountData[number],
+    file: TFile,
+    numEvents: number,
+    timelineNotes: AllNotesData,
+    timelineDates: string[]
+  ): void {
+    if ( !event ) {
+      // skip this loop
+      return
+    }
+
+    let eventData: EventDataObject | null = null
+
+    if ( !isHTMLElementType( event )) {
+      if ( String( event.showOnTimeline ) === 'false' ) return
+
+      const isEvent = !numEvents && hasStartDate( event, this.settings.frontMatterKeys )
+      if ( event.showOnTimeline === undefined && !isEvent ) {
+        console.warn(
+          "parseFiles | frontmatter event does not contain 'showOnTimeline'. Skipping",
+        )
+
+        return
+      }
+    }
+
+    eventData = getEventData( event, file, this.settings.frontMatterKeys )
+    if ( !eventData ) {
+      console.warn( `parseFiles | malformed eventData, skipping event in file: ${file.name}`, { event, eventData })
+      return
+    }
+
+    logger( 'parseFiles | eventData', eventData )
+
+    if ( numEvents && !isHTMLElementType( event ) && eventData?.showOnTimeline !== true ) {
+      console.warn(
+        `parseFiles | Both HTML and Frontmatter exist in file: ${file.name}.
+        The key showOnTimeline is not true, skipping frontmatter event`
+      )
+      return
+    }
+
+    const {
+      classes,
+      color: initialColor,
+      endDate: initialEndDate,
+      era,
+      eventImg,
+      group,
+      noteBody,
+      notePath,
+      noteTitle,
+      pointsTo,
+      startDate,
+      tags,
+      type,
+      yearAbsolute,
+      yearLocale,
+      yearPrecision,
+      yearScale,
+      yearUnit,
+    } = eventData
+
+    const color = initialColor === 'grey' ? 'gray' : initialColor
+    const endDate = initialEndDate !== '' ? initialEndDate : startDate
+
+    // the tags of the frontmatter are those of the note, which already decided that it is shown
+    if ( tags && isHTMLElementType( event )) {
+      logger( 'parseFiles | this note contains override tags' )
+      // HTML override tags are a semi-colon separated string
+      const noteTags = tags.split( ';' )
+
+      logger( 'parseFiles | noteTags:', noteTags )
+      logger( 'parseFiles | this.args.tags:', this.args.tags )
+
+      let overrideTagsAreContainedInTagList = false
+      for ( const rawTag of noteTags ) {
+        const tag = rawTag.trim().replace( '#', '' )
+        logger( 'parseFiles | examining tag:', tag )
+        // loop over all the override tags and if any of them are in the tag list, add it
+        if ( this.args.tags.tagList.includes( tag ) || this.args.tags.optionalTags.includes( tag )) {
+          logger( 'parseFiles | Override tags overlap with tag list, adding note' )
+          overrideTagsAreContainedInTagList = true
+          continue
+        }
+      }
+
+      // if the override tags do not overlap with the tag list, do not display this note
+      if ( !overrideTagsAreContainedInTagList ) {
+        logger( 'parseFiles | Override tags do not overlap with tag list, skipping note' )
+        return
+      }
+    }
+
+    const imgUrl = getImgUrl( this.appVault, eventImg )
+    const maxDigits = parseInt( this.settings.maxDigits )
+    const yearDisplayOptions = this.getMergedYearDisplayOptions({
+      absolute: yearAbsolute,
+      locale: yearLocale,
+      precision: yearPrecision,
+      scale: yearScale,
+      unit: yearUnit,
+    })
+    const cleanedStartDateObject = cleanDate(
+      startDate, maxDigits, this.args.dateFormat, yearDisplayOptions
+    )
+    const cleanedEndDateObject = cleanDate(
+      endDate, maxDigits, this.args.dateFormat, yearDisplayOptions
+    )
+
+    if ( !cleanedStartDateObject || !cleanedEndDateObject ) {
+      throw new Error( 'either the start or end date object is missing' )
+    }
+
+    const { normalizedDateString: noteId } = cleanedStartDateObject
+    if ( !noteId ) {
+      console.error( "Cannot normalize the event's start date! Skipping" )
+      return
+    }
+
+    logger( 'parseFiles | noteId', noteId )
+
+    const note: CardContainer = {
+      id: noteId,
+      classes,
+      color,
+      endDate: cleanedEndDateObject,
+      era,
+      group,
+      img: imgUrl,
+      body: String( noteBody ),
+      path: notePath,
+      pointsTo,
+      startDate: cleanedStartDateObject,
+      title: String( noteTitle ),
+      type,
+    }
+
+    if ( !timelineNotes[noteId] ) {
+      timelineNotes[noteId] = [note]
+      timelineDates.push( noteId )
+    } else {
+      // if note_id already present prepend or append to it
+      timelineNotes[noteId][this.settings.sortDirection ? 'unshift' : 'push']( note )
+
+      logger( 'parseFiles | Repeat date: %o', timelineNotes[noteId] )
     }
   }
 
@@ -390,7 +414,9 @@ export class TimelineBlockProcessor {
       return
     }
     default:
-      await buildVerticalTimeline( timelineDiv, timelineNotes, sortedTimelineDates, el )
+      await buildVerticalTimeline(
+        timelineDiv, timelineNotes, sortTimelineDates( timelineDates, true ), el, !this.settings.sortDirection
+      )
       return
     }
   }

@@ -131,12 +131,25 @@ test( 'only a time span has an end: not a box, a point or one that ends before i
   assert.equal( places(), '2000 2001 2002 2003' )
 })
 
-test( 'time spans run from new to old as well', {
-  todo: 'BUG TL-11: their end is put below their start, 1939 to 1945 seems to reach over 1914 to 1918'
-}, async () => {
+test( 'time spans run from new to old as well', async () => {
   const settings = { sortDirection: false }
   await timeline( [at( '1914', '1918' ), at( '1939', '1945' ), at( '1942' ), at( '2024' )], { settings })
   assert.deepEqual( places().match( /\d+/g ), ['2024', '1945', '1942', '1939', '1918', '1914'] )
+})
+
+test( 'from new to old a time span is folded with all that is in it, its bar keeps its length', async () => {
+  const settings = { sortDirection: false }
+  await timeline( [at( '2000', '2010' ), at( '2005', '2008' ), at( '2020' )], { settings })
+  assert.equal( places(), '2020 (2010) .(2008) .2005 2000' )
+  assert.ok( boxes()[0].classList.contains( 'timeline-left' ))
+  assert.equal( span( boxOf( 2000 )), '300px' )
+  boxOf( 2005 ).click()
+  assert.equal( places(), '2020 (2010) .2005 to 2008 2000' )
+  assert.equal( span( boxOf( 2005 )), '0px' )
+  assert.equal( span( boxOf( 2000 )), '200px' )
+  boxOf( 2000 ).click()
+  assert.equal( places(), '2020 2000 to 2010' )
+  assert.equal( span( boxOf( 2000 )), '0px' )
 })
 
 test( 'three time spans with the same start end in the order of time', async () => {
@@ -245,9 +258,7 @@ test( 'one of the eight named colors becomes a class of the card, grey is the sa
   }
 })
 
-test( 'any other color can be seen on its card', {
-  todo: 'BUG TL-12: the rules are only written for horizontal timelines'
-}, async () => {
+test( 'any other color can be seen on its card', async () => {
   await timeline( [at( '2000', null, { color: '#96F613' })] )
   const card = block.querySelector( '.timeline-card' )
   const own = document.styleSheets.flatMap(({ cssRules }) => {

@@ -97,8 +97,15 @@ export default class TimelinesPlugin extends Plugin {
 
     const loaded = await this.loadData()
     this.settings = { ...DEFAULT_SETTINGS, ...loaded }
-    this.blocks = new TimelineBlockProcessor( this.settings, this.app.metadataCache, this.app.vault )
-    this.commands = new TimelineCommandProcessor( this, this.blocks.run.bind( this.blocks ))
+    this.blocks = this.createBlock()
+    this.commands = new TimelineCommandProcessor( this, ( source, div ) => {
+      return this.createBlock().run( source, div )
+    })
+  }
+
+  // every timeline needs its own, it keeps the arguments of the timeline while that is drawn
+  private createBlock = () => {
+    return new TimelineBlockProcessor( this.settings, this.app.metadataCache, this.app.vault )
   }
 
   onload = async () => {
@@ -107,7 +114,7 @@ export default class TimelinesPlugin extends Plugin {
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     this.registerMarkdownCodeBlockProcessor( 'ob-timeline', async ( source, el, ctx ) => {
-      await this.blocks.run( source, el )
+      await this.createBlock().run( source, el )
     })
 
     this.registerMarkdownPostProcessor(( el ) => {

@@ -86,6 +86,7 @@ export const cleanDate = (
   yearDisplayOptions: YearDisplayOptions = {}
 ): CleanedDateResultObject | null => {
   logger( 'cleanDate | rawDate:', { rawDate, formatString, yearDisplayOptions })
+  rawDate = rawDate?.toString() // a year from the properties is a number
   const normalizedDateString = normalizeDate( rawDate, maxDigits )
   if ( normalizedDateString === null ) {
     return null
@@ -95,24 +96,16 @@ export const cleanDate = (
   const normalizedParts = buildNumPartsArray( normalizedDateString, isNegative )
   
   const fullCleanedDateString = ( isNegative ? '-' : '' ) + normalizedParts.join( '-' )
-  let minimizedDateString = minimizeDateString( fullCleanedDateString )
+
+  // only the parts that were given are shown, not those that were filled up
+  const givenParts = normalizedParts.slice( 0, buildNumPartsArray( rawDate, isNegative ).length )
+  const minimizedDateString = minimizeDateString(( isNegative ? '-' : '' ) + givenParts.join( '-' ))
   let formattedDateString = formatDate( minimizedDateString, formatString, yearDisplayOptions )
 
   const useUserFormattedString = formatString !== DEFAULT_SETTINGS.verticalTimelineDateDisplayFormat
-  if ( useUserFormattedString ) {
-    const originalParts = buildNumPartsArray( rawDate, isNegative )
-    const cleanedDateStringFromOriginalParts = ( isNegative ? '-' : '' ) + originalParts.join( '-' )
-
-    minimizedDateString = minimizeDateString( cleanedDateStringFromOriginalParts )
-    formattedDateString = formatDate( minimizedDateString, formatString, yearDisplayOptions )
-  }
-
   const useYearDisplayOptions = hasYearDisplayOptions( yearDisplayOptions )
   if ( useYearDisplayOptions && !useUserFormattedString ) {
-    const originalParts = buildNumPartsArray( rawDate, isNegative )
-    const cleanedDateStringFromOriginalParts = ( isNegative ? '-' : '' ) + originalParts.join( '-' )
-    const originalMinimizedDateString = minimizeDateString( cleanedDateStringFromOriginalParts )
-    formattedDateString = formatDefaultDateYear( originalMinimizedDateString, yearDisplayOptions )
+    formattedDateString = formatDefaultDateYear( minimizedDateString, yearDisplayOptions )
   }
 
   const year  = normalizedParts[0] * ( isNegative ? -1 : 1 )
