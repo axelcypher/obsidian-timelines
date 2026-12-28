@@ -15,10 +15,10 @@ There is **no** default format set automatically which means you can pass in any
 
 For more information on available tokens, see the [codeblock arguments documentation](../../../04_arguments/01_codeblock_arguments).
 
-Some examples, with values year (`2024`), month (`1`), day (`10`), and hour (`12`):
-- `dateFormat=DD-MM-YYYY` would display `10-1-2023`
-- `dateFormat=DD-MM` would display `10-1`
-- `dateFormat=DD-MM-YYYY-HH` would display `10-2-2024-12`
+Some examples, with values year (`2024`), month (`01`), day (`10`), and hour (`12`):
+- `dateFormat=DD-MM-YYYY` would display `10-01-2024`
+- `dateFormat=DD-MM` would display `10-01`
+- `dateFormat=DD-MM-YYYY-HH` would display `10-01-2024-12`
 - `dateFormat=DDDD, MMM D YYYY` would display `Wednesday, January 10th 2024`
 - `dateFormat=DD/MM/YY @ H` would display `10/01/24 @ 12:00`
 - `dateFormat=The D day of MMM in the year YYYY` would display `The 10th day of January in the year 2024`

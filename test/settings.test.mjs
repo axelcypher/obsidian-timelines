@@ -103,9 +103,7 @@ test( 'the debug mode explains itself in the console and is never saved', async 
   assert.equal( plugin.saved, null )
 })
 
-test( 'the text fields show what is saved', {
-  todo: 'BUG TL-14: it only stands there in gray as an example, the format for dates not even that'
-}, async () => {
+test( 'the text fields show what is saved', async () => {
   await page({ timelineTag: 'history', verticalTimelineDateDisplayFormat: 'D MMM YYYY', frontMatterKeys: KEYS })
   assert.equal( rows.get( 'Default timeline tag' ).control.value, 'history' )
   assert.equal( rows.get( 'Start date keys' ).control.value, 'born' )
@@ -113,21 +111,25 @@ test( 'the text fields show what is saved', {
   assert.equal( rows.get( 'Vertical Timeline Date Display Format' ).control.value, 'D MMM YYYY' )
 })
 
-test( 'an emptied tag falls back to the usual one', {
-  todo: 'BUG TL-14: an empty tag is saved, from then on no timeline finds a note'
-}, async () => {
+test( 'an emptied tag falls back to the usual one', async () => {
   const plugin = await page()
   write( plugin.app, { 'A.md': `#timeline ${event({ 'start-date': '1' })}` })
   await enter( 'Default timeline tag', '' )
   assert.deepEqual( read( await draw( plugin, 'tags=', 'dateFormat=YYYY' )), ['1: A'] )
 })
 
-test( 'spaces between the keys do not matter', {
-  todo: 'BUG TL-14: they become part of the key, which then is never found'
-}, async () => {
+test( 'spaces between the keys do not matter', async () => {
   const plugin = await page({ frontMatterKeys: KEYS })
   await enter( 'Start date keys', 'born, fc-date' )
   assert.deepEqual( plugin.settings.frontMatterKeys.startDateKey, ['born', 'fc-date'] )
+})
+
+test( 'emptied keys fall back to the usual ones, which no change can touch', async () => {
+  const plugin = await page()
+  await enter( 'Start date keys', 'born' )
+  assert.deepEqual( plugin.settings.frontMatterKeys.startDateKey, ['born'] )
+  await enter( 'Start date keys', ' , ' )
+  assert.deepEqual( plugin.settings.frontMatterKeys.startDateKey, ['startDate', 'start-date'] )
 })
 
 const later = () => {
@@ -168,44 +170,44 @@ test( 'the counter appears and goes with its switch', async () => {
   assert.equal( await counter( plugin ), undefined )
 })
 
-test( 'the counter comes back when it is switched on again', {
-  todo: 'BUG TL-13: it stays away until the next start'
-}, async () => {
+test( 'the counter comes back when it is switched on again', async () => {
   const plugin = await page( COUNTER )
   await enter( 'Show event counter', false )
   await enter( 'Show event counter', true )
   assert.notEqual( await counter( plugin ), undefined )
 })
 
-test( 'a note with properties but without an event has no events', {
-  todo: 'BUG TL-13: any properties count as one event'
-}, async () => {
+test( 'switched off and on again the counter still follows the open note only once', async () => {
+  const plugin = await page( COUNTER )
+  write( plugin.app, { 'One.md': event({ 'start-date': '1' }) })
+  await enter( 'Show event counter', false )
+  await enter( 'Show event counter', true )
+  await plugin.app.open( 'One.md' )
+  assert.equal( await counter( plugin ), 'Timeline: 1 event' )
+  assert.equal( plugin.app.opened.length, 1 )
+})
+
+test( 'a note with properties but without an event has no events', async () => {
   const plugin = await start({ 'A.md': { frontmatter: { tags: ['recipe'] } } }, COUNTER )
   await plugin.app.open( 'A.md' )
   assert.equal( await counter( plugin ), 'Timeline: No events' )
 })
 
-test( 'an inserted event is counted at once', {
-  todo: 'BUG TL-13: the file is counted, which does not have the event yet'
-}, async () => {
+test( 'an inserted event is counted at once', async () => {
   const plugin = await start({ 'A.md': '' }, COUNTER )
   await plugin.app.open( 'A.md' )
   await plugin.commands.createTimelineEventInCurrentNote()
   assert.equal( await counter( plugin ), 'Timeline: 1 event' )
 })
 
-test( 'without an open note the counter is empty', {
-  todo: 'BUG TL-13: it keeps the number of the last note'
-}, async () => {
+test( 'without an open note the counter is empty', async () => {
   const plugin = await start({ 'A.md': event({ 'start-date': '1' }) }, COUNTER )
   await plugin.app.open( 'A.md' )
   await plugin.app.open( null )
   assert.equal( await counter( plugin ), '' )
 })
 
-test( 'the page says how the counter is set at the beginning', {
-  todo: 'BUG TL-13: it says "Default: on", the counter is off'
-}, async () => {
+test( 'the page says how the counter is set at the beginning', async () => {
   const { settings } = await page()
   const [, said] = rows.get( 'Show event counter' ).description.match( /Default: (on|off)/ )
   assert.equal( said, settings.showEventCounter ? 'on' : 'off' )

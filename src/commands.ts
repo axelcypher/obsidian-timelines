@@ -3,7 +3,7 @@ import { Vault, MetadataCache, MarkdownView, Notice, Workspace, WorkspaceLeaf } 
 import { RENDER_TIMELINE } from './constants'
 import TimelinesPlugin from './main'
 import { TimelinesSettings } from './types'
-import { confirmUserInEditor, getNumEventsInFile, logger, mergeFrontMatter } from './utils'
+import { confirmUserInEditor, getEventsInFile, getNumEventsInFile, logger, mergeFrontMatter } from './utils'
 
 // link to dataview code:
 // https://github.com/blacksmithgu/obsidian-dataview/blob/15b8d527e3d5822c5ef9bfd23f528a64769d545b/src/main.ts#L126C8-L139
@@ -15,6 +15,7 @@ interface WorkspaceLeafRebuild extends WorkspaceLeaf {
 
 export class TimelineCommandProcessor {
   appVault: Vault
+  followsOpenFile = false
   metadataCache: MetadataCache
   plugin: TimelinesPlugin
   run: ( tagList: string, div: HTMLDivElement ) => Promise<void>
@@ -37,6 +38,7 @@ export class TimelineCommandProcessor {
       // ensure the status bar item is removed
       if ( plugin.statusBarItem ) {
         plugin.statusBarItem.remove()
+        plugin.statusBarItem = null
       }
 
       return
@@ -56,6 +58,10 @@ export class TimelineCommandProcessor {
     plugin.statusBarItem = plugin.addStatusBarItem()
     plugin.statusBarItem.createEl( 'span', { text: '', })
     this.updateStatusBarText( plugin )
+
+    // the counter can be switched off and on again, once is enough
+    if ( this.followsOpenFile ) return
+    this.followsOpenFile = true
     plugin.registerEvent(
       plugin.app.workspace.on( 'file-open', plugin.onFileOpen.bind( this ))
     )
@@ -67,13 +73,16 @@ export class TimelineCommandProcessor {
    * @param workspace
    */
   getStatusBarText = async ( workspace: Workspace ): Promise<string> => {
-    const file = workspace.getActiveViewOfType( MarkdownView )?.file
+    const view = workspace.getActiveViewOfType( MarkdownView )
+    const file = view?.file
 
     if ( !file ) {
       return ''
     }
 
-    const { totalEvents } = await getNumEventsInFile({ file, appVault: this.appVault, fileCache: this.metadataCache }, null )
+    // the text in the editor is newer than the file
+    const events = await getEventsInFile( file, this.appVault, this.metadataCache, view.editor?.getValue())
+    const { totalEvents } = await getNumEventsInFile( null, events, this.settings.frontMatterKeys )
 
     switch ( totalEvents ) {
     case 0:
@@ -87,11 +96,7 @@ export class TimelineCommandProcessor {
 
   updateStatusBarText = async ( plugin: TimelinesPlugin ) => {
     const text = await this.getStatusBarText( plugin.app.workspace )
-    if ( text === '' ) {
-      return
-    }
-
-    plugin.statusBarItem.setText( text )
+    plugin.statusBarItem?.setText( text )
   }
 
   /**
@@ -101,6 +106,7 @@ export class TimelineCommandProcessor {
    */
   createTimelineEventInCurrentNote = async () => {
     const editor = confirmUserInEditor( this.plugin.app.workspace )
+    if ( !editor ) return
 
     // create a div element with the correct data attributes
     const newEventElement = document.createElement( this.settings.eventElement )
@@ -141,6 +147,7 @@ export class TimelineCommandProcessor {
 
   createTimelineEventFrontMatterInCurrentNote = async () => {
     const editor = confirmUserInEditor( this.plugin.app.workspace )
+    if ( !editor ) return
 
     const frontmatterJson = {
       title: '',

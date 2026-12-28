@@ -22,8 +22,9 @@ Rightmost-segments containing only zeros will be omitted when the timeline is ge
 
 - `2300-02-00-00` will display as `2300-02`
 - `2300-00-00-00` will display as `2300`
+- `2300-00-05-00` will display as `2300-0-5`, a zero in front of another segment stays
 
-Any included Month/Day sections of a date must be non-zero (for the time being) in order for the date to properly parse and be included on the timeline. Any section that is not passed in will internally be added with the first valid value, usually `01`.
+On a horizontal timeline, a month or day of zero is placed at the beginning of the year or month. Any section that is not passed in will internally be added with the first valid value, usually `01`.
 
 > **NOTE:** The above point about segments that contain only zeroes will be emitted is valid only when not using a custom **date format**.
 
@@ -53,7 +54,7 @@ For statically generated timelines, events that occur at the same time are group
   - If an image is not specified, no image will be shown (just text)
   - If an invalid url is given, an empty black section will be seen for that note card
 
-Note: Currently only assets specified via `http` or `absolute local path` will render. Obsidian release `v0.10.13` blocked obsidian links for background images. 
+Note: Currently only assets specified via `http`, `https` or `absolute local path` will render. Obsidian release `v0.10.13` blocked obsidian links for background images. 
 
 ## Classes (`data-classes`):
   - Optional
@@ -68,6 +69,7 @@ Note: Currently only assets specified via `http` or `absolute local path` will r
   - Optional
   - Adds this text to the date span in the timeline as an era designation. Useful for fictional calendars.
   - Applied after the date is formatted. So `2300` with the era set to `AB` would display `2300 AB`.
+  - If events at the same date have different eras, all of them are displayed: `2300 AB / CD`.
 
 ## Large year display
 

@@ -166,5 +166,5 @@ export interface TimelinesSettings {
 
 export type AllNotesData = ( CardContainer[] )[]
 export type CombinedTimelineEventData = EventItem & DataItem
-export type DivWithCalcFunc = HTMLDivElement & { calcLength?: () => void }
+export type DivWithCalcFunc = HTMLDivElement & { calcLength?: () => void, foldAgain?: () => void }
 export type EventCountData = ( HTMLElement | FrontMatterCache | null )[]

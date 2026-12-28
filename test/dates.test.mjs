@@ -75,9 +75,7 @@ test( 'parts that are missing are not shown', () => {
   assert.equal( shown( '2024-' ), '2024' )
 })
 
-test( 'a month of 0 in front of a day is still shown', {
-  todo: 'BUG TL-20: it is left out as well, "2300-00-05" reads like May 2300'
-}, () => {
+test( 'a month of 0 in front of a day is still shown', () => {
   assert.notEqual( shown( '2300-00-05-00' ), '2300-5' )
 })
 
@@ -155,14 +153,21 @@ test( 'a date that does not exist between the years 0 and 1900 is reported and h
   assert.equal( printed.error.length, 2 )
 })
 
-test( 'a year with month or day 0 is placed in that year', {
-  todo: 'BUG TL-15: 2300-00-00-00 is placed on 30 November 2299, 2300-02-00-00 in January'
-}, () => {
+test( 'a year with month or day 0 is placed in that year', () => {
   for ( const date of ['2300-00-00-00', '-500-00-00-00'] ) {
     const year = parseInt( date )
     assert.ok( [null, year].includes( buildTimelineDate( date )?.getFullYear() ?? null ), date )
   }
   assert.ok( [undefined, 1].includes( buildTimelineDate( '2300-02-00-00' )?.getMonth()))
+})
+
+test( 'month or day 0 is the beginning of the year or month', () => {
+  isAt( buildTimelineDate( '2300-00-00-00' ), 2300, 1, 1, 0 )
+  isAt( buildTimelineDate( '2300-02-00-00' ), 2300, 2, 1, 0 )
+  isAt( buildTimelineDate( '-500-00-00-00' ), -500, 1, 1, 0 )
+  isAt( buildTimelineDate( '1200-00-00-00' ), 1200, 1, 1, 0 )
+  isAt( buildTimelineDate( '1200-10-00' ), 1200, 10, 1, 1 )
+  isAt( buildTimelineDate( '0-0-0' ), 0, 1, 1, 1 )
 })
 
 const FULL = '2024-1-10-12'
@@ -181,10 +186,13 @@ test( 'a date is shown in the format of the user', () => {
   assert.equal( shown( '2024-1-10', 'DD.MM.YYYY H' ), '10.1.2024 ' )
 })
 
-test( 'MM, DD and HH show the numbers as they were written', {
-  todo: 'BUG TL-19: zeros in front are lost, "10/1/24" instead of the "10/01/24" of the docs'
-}, () => {
+test( 'MM, DD and HH show the numbers as they were written', () => {
   assert.equal( shown( '2024-01-09-07', 'DD/MM/YY HH' ), '09/01/24 07' )
+})
+
+test( 'the names of month, day and hour do not need the zeros in front', () => {
+  assert.equal( shown( '2024-01-09-07', 'DDDD, MMM D YYYY H' ), 'Tuesday, January 9th 2024 7:00' )
+  assert.equal( shown( '2300-00-05', 'DD.MM.YYYY DDDD' ), '05.00.2300 ' ) // no weekday without a month
 })
 
 test( 'every month and every day of a month has its name', () => {
@@ -213,9 +221,7 @@ test( 'every month and every day of a month has its name', () => {
   ] )
 })
 
-test( 'the weekday is right in the first century', {
-  todo: 'BUG TL-21: the years 0 to 99 are taken for 1900 to 1999'
-}, () => {
+test( 'the weekday is right in the first century', () => {
   assert.equal( formatDate( '79-8-24', 'DDDD' ), 'Thursday' )
 })
 

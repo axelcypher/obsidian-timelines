@@ -46,7 +46,7 @@ export const createTagList = ( tagString: string, timelineTag: string ): ParsedT
 
     return parseTag( tag, parsedTags.tagList )
   })
-  parsedTags.tagList.push( timelineTag )
+  parsedTags.tagList.push( plainTag( timelineTag ) || DEFAULT_SETTINGS.timelineTag )
 
   return parsedTags
 }
@@ -54,9 +54,14 @@ export const createTagList = ( tagString: string, timelineTag: string ): ParsedT
 const parseOrTags = ( tagString: string, optionalTags: string[] ): void => {
   tagString.split( '|' ).forEach(( tag: string ) => {
     // only the tag itself, one of the tags above it would be enough otherwise
-    tag = tag.trim()
+    tag = plainTag( tag )
     if ( tag ) optionalTags.push( tag )
   })
+}
+
+/** A tag the way tags are compared: without the "#" and in small letters, as Obsidian does it. */
+export const plainTag = ( tag: string ): string => {
+  return tag.trim().replace( /^#/, '' ).toLowerCase()
 }
 
 /**
@@ -67,7 +72,7 @@ const parseOrTags = ( tagString: string, optionalTags: string[] ): void => {
  * @returns
  */
 export function parseTag( tag: string, tagList: string[] ): void {
-  tag = tag.trim()
+  tag = plainTag( tag )
 
   // Skip empty tags
   if ( tag.length === 0 ) {

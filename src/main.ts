@@ -10,7 +10,7 @@ import { logger } from './utils'
 export default class TimelinesPlugin extends Plugin {
   pluginName: string = this.manifest.name
   settings: TimelinesSettings
-  statusBarItem: HTMLElement
+  statusBarItem: HTMLElement | null = null
   blocks: TimelineBlockProcessor
   commands: TimelineCommandProcessor
   eventAttributeObserver: MutationObserver | null = null

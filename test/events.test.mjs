@@ -59,9 +59,7 @@ test( 'without title and path the event is called like its note and leads there'
   })
 })
 
-test( 'only the ending of the file is left out of the title', {
-  todo: 'BUG TL-24: the first ".md" in the name is, "README.md explained" becomes "README explained.md"'
-}, async () => {
+test( 'only the ending of the file is left out of the title', async () => {
   assert.deepEqual( await shown({ 'README.md explained.md': `#timeline ${event({ 'start-date': '1' })}` }),
     ['1: README.md explained'] )
 })
@@ -161,11 +159,34 @@ test( 'other notes with properties are passed over in silence', async () => {
   assert.deepEqual( notices, [] )
 })
 
-test( 'an example in a code block is no event', {
-  todo: 'BUG TL-23: it is shown, the note is read as if it were a page of HTML'
-}, async () => {
+test( 'an example in a code block is no event', async () => {
   const text = `#timeline\n\n\`\`\`html\n${event({ 'start-date': '1', title: 'Example' })}\n\`\`\`\n`
   assert.deepEqual( await shown({ 'A.md': text + event({ 'start-date': '2' }) }), ['2: A'] )
+})
+
+test( 'an example is left out in every kind of code, the events around it stay', async () => {
+  const example = event({ 'start-date': '1', title: 'Example' })
+  const real = event({ 'start-date': '2' })
+  for ( const code of [
+    `~~~\n${example}\n~~~`, `\`\`\`\`\n\`\`\`\n${example}\n\`\`\`\n\`\`\`\``, `> \`\`\`html\n> ${example}\n> \`\`\``,
+    `- \`\`\`\n  ${example}\n  \`\`\``, `Write \`${example}\` or \`\`${example}\`\`.`, '- ```\n  code\n  ```'
+  ] ) {
+    const text = `#timeline\n\n${code}\n\n${real}\n\n\`\`\`js\ncode\n\`\`\`\n`
+    assert.deepEqual( await shown({ 'A.md': text }), ['2: A'], code )
+  }
+})
+
+test( 'code in the text of an event stays', async () => {
+  const el = await timeline({ 'A.md': `#timeline ${event({ 'start-date': '1' }, 'Run `make` first' )}` })
+  assert.equal( card( el ).text, 'Run `make` first' )
+})
+
+test( 'the year 0 as a number in the properties is a date', async () => {
+  const notes = {
+    'A.md': { frontmatter: { tags: ['timeline'], 'start-date': 0 } },
+    'B.md': { frontmatter: { tags: ['timeline'], startDate: -5, endDate: 0, type: 'range' } },
+  }
+  assert.deepEqual( await shown( notes ), ['-5: B', '0: A', '0'] )
 })
 
 test( 'an image of the vault is shown, a missing one is left out', async () => {
@@ -177,9 +198,7 @@ test( 'an image of the vault is shown, a missing one is left out', async () => {
   assert.equal( await image( 'pics/mars.png' ), undefined )
 })
 
-test( 'an image with parentheses in its name or an address with http is shown', {
-  todo: 'BUG TL-16: the parenthesis ends the address, http is not accepted although the docs name it'
-}, async () => {
+test( 'an image with parentheses in its name or an address with http is shown', async () => {
   const style = async ( img ) => {
     const el = await timeline({ 'moon (1).png': '', 'A.md': `#timeline ${event({ 'start-date': '1', img })}` })
     return el.querySelector( '.thumb' )?.getAttribute( 'style' ) ?? ''

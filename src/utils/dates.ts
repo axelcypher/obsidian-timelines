@@ -33,11 +33,14 @@ export const buildTimelineDate = (
   let luxonDateTime: LuxonDateTime | null = null
   let luxonDateString: string | null = null
   if ( year < 0 || year > 1900 ) {
-    returnDate = new Date( year, month, day, hour )
+    // a month or day of 0 is the beginning of the year or month
+    returnDate = new Date( year, Math.max( month, 0 ), Math.max( day, 1 ), hour )
   } else {
     // but if date is positive, well, then we need to make sure we're actually getting
     // the date that we want. JS Date will change "0001-00-01" to "Jan 1st 1970"
-    luxonDateTime = LuxonDateTime.fromFormat( cleanedDateString, 'y-M-d-H' )
+    luxonDateTime = LuxonDateTime.fromFormat(
+      cleanedDateString.replace( /^(\d+)-0(?=-)/, '$1-1' ).replace( /^(\d+-\d+)-0(?=-)/, '$1-1' ), 'y-M-d-H'
+    )
     luxonDateString = luxonDateTime.toISO()
 
     if ( !luxonDateString ) {
@@ -100,7 +103,13 @@ export const cleanDate = (
   // only the parts that were given are shown, not those that were filled up
   const givenParts = normalizedParts.slice( 0, buildNumPartsArray( rawDate, isNegative ).length )
   const minimizedDateString = minimizeDateString(( isNegative ? '-' : '' ) + givenParts.join( '-' ))
-  let formattedDateString = formatDate( minimizedDateString, formatString, yearDisplayOptions )
+
+  // a format of the user shows the parts as they were written, with their zeros in front
+  const writtenParts = ( isNegative ? rawDate.slice( 1 ) : rawDate ).split( '-' ).map(( part, i ) => {
+    return ( i > 0 && part.match( /^\s*(\d+)/ )?.[1] ) || String( normalizedParts[i] )
+  })
+  const writtenDateString = minimizeDateString(( isNegative ? '-' : '' ) + writtenParts.join( '-' ))
+  let formattedDateString = formatDate( writtenDateString, formatString, yearDisplayOptions )
 
   const useUserFormattedString = formatString !== DEFAULT_SETTINGS.verticalTimelineDateDisplayFormat
   const useYearDisplayOptions = hasYearDisplayOptions( yearDisplayOptions )
@@ -213,11 +222,6 @@ const minimizeDateString = ( dateString: string ): string => {
   // we always at least have the year
   const remainingSections: string[] = [ (( isNegative ? '-' : '' ) + sections[0] ) ]
   for ( let i = 1; i < 4; i++ ) {
-    // if whatever section we're looking at is invalid, skip
-    if ( [0, -1].includes( parseInt( sections[i] ))) {
-      continue
-    }
-
     // if we're looking at hour but day is not set, skip
     // todo: if hour is not set, but day is, don't show it
     if ( i === 3 && parseInt( sections[i - 1] ) < 1 ) {
@@ -227,6 +231,11 @@ const minimizeDateString = ( dateString: string ): string => {
     if ( sections[i] ) {
       remainingSections.push( sections[i] )
     }
+  }
+
+  // only zeros at the end can be left out, "2300-00-05" would read like May otherwise
+  while ( remainingSections.length > 1 && parseInt( remainingSections[remainingSections.length - 1] ) === 0 ) {
+    remainingSections.pop()
   }
 
   logger( 'minimizeDateString | remaining', { remainingSections })
@@ -406,7 +415,9 @@ function mapMonthValueToName( month: string, abbreviate: boolean = false ): stri
 }
 
 function mapDayToWeekdayName( year: string, month: string, day: string, abbreviate: boolean = false ): string {
-  const date = new Date( parseInt( year ), parseInt( month ) - 1, parseInt( day ))
+  // the constructor takes the years 0 to 99 for 1900 to 1999
+  const date = new Date( 2000, 0, 1 )
+  date.setFullYear( parseInt( year ), parseInt( month ) - 1, parseInt( day ))
   const dayOfWeek = mapDayOfWeekToName( date.getDay() + 1 )
 
   return abbreviate ? dayOfWeek.slice( 0, 3 ) : dayOfWeek
@@ -506,6 +517,7 @@ export function formatDate(
   }
 
   const [, year, month, day, hour] = match
+  const hasWeekday = day && +month !== 0
   const dateParts: Record<string, string | undefined> = {
     YYYY: formatYear( year, yearDisplayOptions ),
     MM: month,  // unfiltered
@@ -513,12 +525,12 @@ export function formatDate(
     HH: hour,   // unfiltered
 
     YY:   year  ? year.slice( -2 )                              : undefined, // last 2 digits of year
-    M:    month ? mapMonthValueToName( month, true )            : undefined, // abbr month
-    MMM:  month ? mapMonthValueToName( month )                  : undefined, // full month
-    D:    day   ? mapDayToDecoratedNum( day )                   : undefined, // 1st, 2nd, 3rd, etc.
-    DDD:  day   ? mapDayToWeekdayName( year, month, day, true ) : undefined, // Sun, Mon, Tue, etc.
-    DDDD: day   ? mapDayToWeekdayName( year, month, day )       : undefined, // Sunday, Monday, Tuesday, etc.
-    H:    hour  ? hour + ':00'                                  : undefined,
+    M:    month ? mapMonthValueToName( `${+month}`, true )      : undefined, // abbr month
+    MMM:  month ? mapMonthValueToName( `${+month}` )            : undefined, // full month
+    D:    day   ? mapDayToDecoratedNum( `${+day}` )             : undefined, // 1st, 2nd, 3rd, etc.
+    DDD:  hasWeekday ? mapDayToWeekdayName( year, month, day, true ) : undefined, // Sun, Mon, Tue, etc.
+    DDDD: hasWeekday ? mapDayToWeekdayName( year, month, day )       : undefined, // Sunday, Monday, Tuesday, etc.
+    H:    hour  ? `${+hour}:00`                                 : undefined,
   }
 
   logger( 'formatDate | dateparts before cascade delete', dateParts )

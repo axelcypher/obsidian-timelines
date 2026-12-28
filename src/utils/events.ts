@@ -10,7 +10,8 @@ import {
   GetFileDataInput,
   YearDisplayOptions,
 } from '../types'
-import { findMatchingFrontMatterKey } from './frontmatter'
+import { DEFAULT_FRONTMATTER_KEYS } from '../constants'
+import { findMatchingFrontMatterKey, isGiven } from './frontmatter'
 import { logger } from './debug'
 
 // todo: figure out more deterministic way of checking whether an object is of type FrontMatterCache
@@ -77,12 +78,14 @@ const buildBaseDataItem = (): Omit<DataItem, 'id'> & { id: IdType } => {
  * @param {GetFileDataInput} getFileData - an object containing the file to get the events from,
  *   the Obsidian vault object, and the Obsidian fileCache
  * @param {EventCountData} eventData - (optional) if provided, will use this instead of getting the events from the file
+ * @param {FrontMatterKeys} frontMatterKeys - the names the start date may have in the properties
  *
  * @returns
  */
 export async function getNumEventsInFile(
   getFileData: GetFileDataInput | null,
-  eventData: EventCountData | null = null
+  eventData: EventCountData | null = null,
+  frontMatterKeys: FrontMatterKeys = DEFAULT_FRONTMATTER_KEYS
 ): Promise<EventTypeNumbers> {
   let combinedEventsAndFrontMatter = eventData
   if ( !combinedEventsAndFrontMatter ) {
@@ -91,9 +94,11 @@ export async function getNumEventsInFile(
     combinedEventsAndFrontMatter = await getEventsInFile( file, appVault, fileCache )
   }
 
-  // even though there should only ever be 1, we still filter so that we get back an array
-  const frontMatter = combinedEventsAndFrontMatter?.filter( isFrontMatterCacheType )
   const events = combinedEventsAndFrontMatter?.filter( isHTMLElementType )
+  // even though there should only ever be 1, we still filter so that we get back an array
+  const frontMatter = combinedEventsAndFrontMatter?.filter( isFrontMatterCacheType ).filter(( properties ) => {
+    return isFrontMatterEvent( properties, events?.length ?? 0, frontMatterKeys )
+  })
 
   logger( 'getNumEventsInFile | events & frontmatter', { events, frontMatter })
   const numFrontMatter = frontMatter?.length ?? 0
@@ -104,21 +109,51 @@ export async function getNumEventsInFile(
 
 export const hasStartDate = ( frontMatter: FrontMatterCache, frontMatterKeys: FrontMatterKeys ): boolean => {
   return ['startDate', ...( frontMatterKeys?.startDateKey ?? [] )].some(( key ) => {
-    return frontMatter[key]
+    return isGiven( frontMatter[key] )
   })
+}
+
+/** Whether the properties of a note are an event, next to this many events in its text. */
+export const isFrontMatterEvent = (
+  frontMatter: FrontMatterCache, numEvents: number, frontMatterKeys: FrontMatterKeys
+): boolean => {
+  const { showOnTimeline } = frontMatter
+  if ( String( showOnTimeline ) === 'false' || !hasStartDate( frontMatter, frontMatterKeys )) {
+    return false
+  }
+
+  return !numEvents || Boolean( showOnTimeline )
+}
+
+/**
+ * The text of a note without the code that shows how an event is written.
+ * All other code stays, it may be part of an event.
+ */
+const withoutExamples = ( text: string ): string => {
+  const omitExample = ( code: string ) => {
+    return code.includes( 'ob-timelines' ) ? '' : code
+  }
+
+  // blocks between ``` or ~~~, also in quotes and lists
+  const block = /^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,}).*\n[\s\S]*?^[ \t>]*\1[`~]*[ \t]*$/gm
+  const inline = /(`+)[^`\n]+\1/g
+
+  return text.replace( block, omitExample ).replace( inline, omitExample )
 }
 
 export const getEventsInFile = async (
   file: TFile | null | undefined,
   appVault: Vault | null | undefined,
-  fileCache: MetadataCache | null | undefined
+  fileCache: MetadataCache | null | undefined,
+  editorText?: string
 ): Promise<EventCountData | null> => {
   if ( !file || !appVault || !fileCache ) {
     return null
   }
 
   const fileEvents: EventCountData = []
-  const doc = ( new DOMParser()).parseFromString( await appVault.cachedRead( file ), 'text/html' )
+  const text = editorText || await appVault.cachedRead( file )
+  const doc = ( new DOMParser()).parseFromString( withoutExamples( text ), 'text/html' )
   const rawEvents = doc.getElementsByClassName( 'ob-timelines' )
   fileEvents.push( ...Array.from( rawEvents ).filter( isHTMLElementType ))
 
@@ -161,7 +196,7 @@ export const getEventData = (
   const noteBody       = retrieveEventValue( eventObject, 'description', defaultBody )
   const notePath       = retrieveEventValue( eventObject, 'path', '/' + normalizePath( file.path ))
   const noteTitle      = retrieveEventValue(
-    eventObject, 'title', file.name.replace( '.md', '' ), frontMatterKeys?.titleKey
+    eventObject, 'title', file.basename, frontMatterKeys?.titleKey
   )
   const pointsTo       = retrieveEventValue( eventObject, 'pointsTo', '' )
   const tags           = retrieveEventValue( eventObject, 'tags', '' ) ?? ''
@@ -297,6 +332,11 @@ const retrieveFrontMatterValue = (
   const alternativeValue = frontMatterKeys && findMatchingFrontMatterKey( event, frontMatterKeys )
   const result = event[datasetKey]
     ?? alternativeValue
+
+  // the year 0 or a title of 0, for all other keys it is nothing to show
+  if ( result === 0 && ['startDate', 'endDate', 'title'].includes( datasetKey )) {
+    return '0'
+  }
 
   if ( !result || result === '' ) {
     return defaultValue

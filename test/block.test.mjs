@@ -74,9 +74,7 @@ test( 'of two tags below the same tag only these are shown', async () => {
   assert.deepEqual( await shown( notes, ['tags=world/north|world/south', YEAR] ), ['1: North', '2: South'] )
 })
 
-test( 'tags match however they are written', {
-  todo: 'BUG TL-17: other capital letters and a # in the code block are not recognized'
-}, async () => {
+test( 'tags match however they are written', async () => {
   assert.deepEqual( await shown({ 'A.md': tagged( '#Timeline #space' ) }, ['tags=Space', YEAR] ), ['2000: A'] )
   assert.deepEqual( await shown({ 'A.md': tagged( '#timeline #space' ) }, ['tags=#space', YEAR] ), ['2000: A'] )
 })
@@ -93,11 +91,19 @@ test( 'without a matching note the tags searched for are named', async () => {
   assert.equal( el.children.length, 1 )
 })
 
-test( 'a matching note without an event also gets the message', {
-  todo: 'BUG TL-22: the place stays empty without a word'
-}, async () => {
+test( 'a matching note without an event also gets the message', async () => {
   const el = await draw( await start({ 'A.md': '#timeline' }), 'tags=' )
   assert.match( el.textContent, /No events found/ )
+})
+
+test( 'a date in the code block that cannot be read is named, the default stays', async () => {
+  const notes = { 'A.md': tagged( '#timeline', '1' ) }
+  for ( const date of ['startDate=soon', 'endDate=2024-May', 'minDate=tomorrow', 'maxDate=1200-13-1', 'startDate=-4560000000'] ) {
+    printed.warn.length = 0
+    assert.deepEqual( await shown( notes, [date, YEAR] ), ['1: A'], date )
+    assert.match( printed.warn[0], new RegExp( `Invalid ${date.replace( '=', " '" )}'` ))
+  }
+  isDay(( await flat( 'startDate=soon' )).start, -1000, 1, 1 )
 })
 
 test( 'spaces around the = and empty lines do not matter', async () => {

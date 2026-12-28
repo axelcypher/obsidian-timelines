@@ -1,8 +1,14 @@
 import { App, PluginSettingTab, Setting } from 'obsidian'
 
 import TimelinesPlugin from './main'
-import { DEVELOPER_SETTINGS } from './constants'
-import { AcceptableEventElements } from './types'
+import { DEFAULT_FRONTMATTER_KEYS, DEFAULT_SETTINGS, DEVELOPER_SETTINGS } from './constants'
+import { AcceptableEventElements, FrontMatterKeys } from './types'
+
+const splitKeys = ( value: string ): string[] => {
+  return value.split( ',' ).map(( key ) => {
+    return key.trim()
+  }).filter( Boolean )
+}
 
 export class TimelinesSettingTab extends PluginSettingTab {
   plugin: TimelinesPlugin
@@ -10,6 +16,17 @@ export class TimelinesSettingTab extends PluginSettingTab {
   constructor( app: App, plugin: TimelinesPlugin ) {
     super( app, plugin )
     this.plugin = plugin
+  }
+
+  /** Save the keys for one value, without any the usual ones are used. */
+  private saveKeys = async ( name: keyof FrontMatterKeys, value: string ) => {
+    const keys = splitKeys( value )
+    // a new object, the current one may be that of the defaults
+    this.plugin.settings.frontMatterKeys = {
+      ...this.plugin.settings.frontMatterKeys,
+      [name]: keys.length ? keys : DEFAULT_FRONTMATTER_KEYS[name],
+    }
+    await this.plugin.saveSettings()
   }
 
   display(): void {
@@ -21,9 +38,10 @@ export class TimelinesSettingTab extends PluginSettingTab {
       .setDesc( 'Tag to specify which notes to include in created timelines e.g. timeline for #timeline tag' )
       .addText(( text ) => {
         return text
-          .setPlaceholder( this.plugin.settings.timelineTag )
+          .setPlaceholder( DEFAULT_SETTINGS.timelineTag )
+          .setValue( this.plugin.settings.timelineTag )
           .onChange( async ( value: string ) => {
-            this.plugin.settings.timelineTag = value
+            this.plugin.settings.timelineTag = value.trim() || DEFAULT_SETTINGS.timelineTag
             await this.plugin.saveSettings()
           })
       })
@@ -45,7 +63,8 @@ export class TimelinesSettingTab extends PluginSettingTab {
       .setDesc( `Default: div. Acceptable values are: ${acceptableValuesString}` )
       .addText(( text ) => {
         return text
-          .setPlaceholder( this.plugin.settings.eventElement )
+          .setPlaceholder( DEFAULT_SETTINGS.eventElement )
+          .setValue( this.plugin.settings.eventElement )
           .onChange( async ( value: AcceptableEventElements ) => {
             if ( Object.values( AcceptableEventElements ).includes( value )) {
               this.plugin.settings.eventElement = value
@@ -62,7 +81,8 @@ export class TimelinesSettingTab extends PluginSettingTab {
       .setDesc( maxDigitDescription )
       .addText(( text ) => {
         return text
-          .setPlaceholder( this.plugin.settings.maxDigits )
+          .setPlaceholder( DEFAULT_SETTINGS.maxDigits )
+          .setValue( this.plugin.settings.maxDigits )
           .onChange( async ( value: string ) => {
             const parsed = parseInt( value )
             if ( parsed ) {
@@ -75,7 +95,7 @@ export class TimelinesSettingTab extends PluginSettingTab {
     new Setting( containerEl )
       .setName( 'Show event counter' )
       .setDesc(
-        `Default: on. Adds an element to the editor status bar showing the total number
+        `Default: off. Adds an element to the editor status bar showing the total number
         of events in the current file. Helpful for vaults with lots of events.`
       )
       .addToggle(( toggle ) => {
@@ -105,7 +125,7 @@ export class TimelinesSettingTab extends PluginSettingTab {
       )
       .addText(( text ) => {
         return text
-          .setPlaceholder( '' )
+          .setValue( this.plugin.settings.verticalTimelineDateDisplayFormat )
           .onChange( async ( value ) => {
             this.plugin.settings.verticalTimelineDateDisplayFormat = value
             await this.plugin.saveSettings()
@@ -125,10 +145,10 @@ export class TimelinesSettingTab extends PluginSettingTab {
       .setDesc( 'Comma-separated list of frontmatter keys for start date. Example: start-date,fc-date' )
       .addText(( text ) => {
         return text
-          .setPlaceholder( this.plugin.settings.frontMatterKeys.startDateKey.join( ',' ))
+          .setPlaceholder( DEFAULT_FRONTMATTER_KEYS.startDateKey.join( ',' ))
+          .setValue( this.plugin.settings.frontMatterKeys.startDateKey.join( ',' ))
           .onChange( async ( value ) => {
-            this.plugin.settings.frontMatterKeys.startDateKey = value.split( ',' )
-            await this.plugin.saveSettings()
+            await this.saveKeys( 'startDateKey', value )
           })
       })
 
@@ -137,10 +157,10 @@ export class TimelinesSettingTab extends PluginSettingTab {
       .setDesc( 'Comma-separated list of frontmatter keys for end date.' )
       .addText(( text ) => {
         return text
-          .setPlaceholder( this.plugin.settings.frontMatterKeys.endDateKey.join( ',' ))
+          .setPlaceholder( DEFAULT_FRONTMATTER_KEYS.endDateKey.join( ',' ))
+          .setValue( this.plugin.settings.frontMatterKeys.endDateKey.join( ',' ))
           .onChange( async ( value ) => {
-            this.plugin.settings.frontMatterKeys.endDateKey = value.split( ',' )
-            await this.plugin.saveSettings()
+            await this.saveKeys( 'endDateKey', value )
           })
       })
 
@@ -149,10 +169,10 @@ export class TimelinesSettingTab extends PluginSettingTab {
       .setDesc( 'Comma-separated list of frontmatter keys for title.' )
       .addText(( text ) => {
         return text
-          .setPlaceholder( this.plugin.settings.frontMatterKeys.titleKey.join( ',' ))
+          .setPlaceholder( DEFAULT_FRONTMATTER_KEYS.titleKey.join( ',' ))
+          .setValue( this.plugin.settings.frontMatterKeys.titleKey.join( ',' ))
           .onChange( async ( value ) => {
-            this.plugin.settings.frontMatterKeys.titleKey = value.split( ',' )
-            await this.plugin.saveSettings()
+            await this.saveKeys( 'titleKey', value )
           })
       })
 

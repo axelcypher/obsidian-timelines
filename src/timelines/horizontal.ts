@@ -16,6 +16,7 @@ import {
   buildTimelineDate,
   createInternalLinkOnNoteCard,
   handleColor,
+  imageStyle,
   logger,
 } from '../utils'
 
@@ -68,7 +69,7 @@ export async function buildHorizontalTimeline(
       if ( event.img ) {
         noteCard.createDiv({
           cls: 'thumb',
-          attr: { style: `background-image: url(${event.img});` }
+          attr: { style: imageStyle( event.img ) }
         })
       }
 
